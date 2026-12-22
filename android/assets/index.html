@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="theme-color" content="#F1F0ED">
 <meta name="color-scheme" content="only light">
-<meta name="app-version" content="1.0.0">
+<meta name="app-version" content="1.0.1">
 <title>토리</title>
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
@@ -20,6 +20,8 @@
   <main id="view"></main>
   <button id="ver" type="button">v1.0.0</button>
   <button id="fab" class="big" data-a="write"></button>
+  <button id="calb" class="ib" data-a="calPick" aria-label="달력에 스티커 붙이기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 10-8 8zM20 12h-4a4 4 0 00-4 4v4M9 10v.01M14 9v.01"/></svg></button>
+  <div id="stamp" hidden></div>
 </div>
 <div id="dim" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div>
 <div id="toast" role="status" hidden></div>

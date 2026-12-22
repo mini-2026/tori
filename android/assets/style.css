@@ -110,3 +110,9 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 :root[data-theme=dark] .ai-sheet{--ai-bg:#1B1F27;--ai-card:#242A35;--ai-ink:#EDEFF3;--ai-ink2:#A9B1BE;--ai-line:#343B48;--ai-btn:#323947}
 .ai-sheet .shx{width:48px;height:48px}.ai-sheet details>summary{min-height:44px;padding:10px 2px;cursor:pointer}
 #app.writing #ver,#app.writing #fab{display:none!important}
+/* 달력 스티커 */
+#calb{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:3;background:var(--card);box-shadow:0 0 0 1px var(--line),0 6px 18px rgba(0,0,0,.14)}
+.day u{position:absolute;top:7px;left:calc(50% + 13px);width:4px;height:4px;border-radius:50%;background:var(--ink);opacity:.55}
+#stamp{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:20px;padding:8px 10px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.18)}#stamp[hidden]{display:none}#stamp p{flex:1;font-weight:600;line-height:1.35}
+#stamp .cur{width:52px;height:52px;padding:5px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none}#stamp .cur svg:not(.ic),#stamp .cur img{width:100%;height:100%}#stamp [aria-pressed=true]{background:var(--pt);color:var(--pi)}#stamp .mid{background:var(--pt);color:var(--pi)}
+#app.writing #calb,#app.stamping #calb,#app.stamping #fab,#app.stamping #ver{display:none!important}
