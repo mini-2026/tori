@@ -9,7 +9,7 @@ B=f'http://127.0.0.1:{srv.server_port}/index.html'; bad=[]; errs=[]
 def ck(n,c):
     print(('✅ ' if c else '❗ ')+n)
     if not c: bad.append(n)
-SEED="""n=>new Promise(r=>{const q=indexedDB.open('tori',2);q.onsuccess=()=>{const t=q.result.transaction('pages','readwrite'),s=t.objectStore('pages');
+SEED="""n=>new Promise(r=>{const q=indexedDB.open('tori');q.onsuccess=()=>{const t=q.result.transaction('pages','readwrite'),s=t.objectStore('pages');
 const T=v=>({t:'tx',v,f:'melody',c:'#3B2E26',z:18,wd:300,st:'',x:180,y:120,s:1,r:0});
 for(let i=0;i<n;i++)s.put({id:'p'+i,date:'2025-'+String(i%12+1).padStart(2,'0')+'-'+String(i%28+1).padStart(2,'0'),at:i,v:2,paper:'plain',bg:'#FFFFFF',items:[T('기록 '+i+' 번째 하루')]});
 s.put({id:'x1',date:'2026-03-02',at:1,v:2,paper:'plain',bg:'#FFFFFF',items:[T('Coffee <img src=x onerror=alert(1)> 산책\\n저녁'),{t:'st',k:'@a04',x:180,y:300,s:1,r:0}]});
