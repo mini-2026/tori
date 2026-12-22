@@ -113,6 +113,7 @@ function calendar(){const y=month.getFullYear(),m=month.getMonth(),st=new Date(y
 
 /* ---------- 읽기·꾸미기 ---------- */
 function editor(){const d=doc(),l=sorted(),i=l.indexOf(d);
+ if(ty){$('#view').innerHTML=`<div class="bar"><button class="ib" data-a="back" aria-label="뒤로">${ic('back')}</button><h1>${fd(d.date)}</h1><button class="txt" data-a="tyNl">줄 바꿈</button><button class="mid" data-a="tyOk">완료</button></div><div id="stage" class="ty"><div></div><textarea id="ty" maxlength="2000" enterkeyhint="done" aria-label="일기 글" placeholder="오늘은 어떤 하루였어요?"></textarea></div>`;$('#stage').style.background=d.bg;$('#stage>div').innerHTML=svg(d,'pg');return}
  $('#view').innerHTML=`<div class="bar"><button class="ib" data-a="${V.edit?'done':'back'}" aria-label="${V.edit?'꾸미기 끝내기':'뒤로'}">${ic('back')}</button><h1 style="font-size:${V.edit?1.1:1.35}rem">${V.edit?'꾸미기':'토리'}</h1>${V.edit?`<button class="ib" id="un" data-a="undo" aria-label="되돌리기">${ic('undo')}</button><button class="ib" id="re" data-a="redo" aria-label="다시 하기">${ic('redo')}</button><button class="mid" data-a="done">완료</button>`:`<button class="ib" data-a="pageMenu" aria-label="일기 메뉴">${ic('more')}</button>`}</div><div id="stage" class="${V.edit?'ed':''}"><div></div></div><div id="tl"></div>`;
  if(!V.edit)$('#tl').outerHTML=`<div class="read"><button class="ib" data-a="go" data-v="${l[i-1]?.id||''}" ${i>0?'':'disabled'} aria-label="이전 일기">${ic('back')}</button><button class="big" data-a="edit">꾸미기</button><button class="ib" data-a="go" data-v="${l[i+1]?.id||''}" ${i<l.length-1?'':'disabled'} aria-label="다음 일기">${ic('next')}</button></div>`;
  paint();V.edit&&tools()}
@@ -156,6 +157,28 @@ $('#view').addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;cons
  $(`#stage [data-i="${sel}"]`).setAttribute('transform',tf(it));overlay()});
 const end=e=>{if(!P.delete(e.pointerId)||!G)return;if(G.k==='dr'){mark();doc().items.push(G.it);paint();save()}else if(G.m){paint();save()}G=null};
 for(const n of['pointerup','pointercancel'])$('#view').addEventListener(n,end);
+
+/* ---------- 바로 쓰기: 새 일기는 글부터. 엔터를 치면 옮기고 키울 수 있는 글이 돼요 ---------- */
+let ty=null; // {i: 글 순서(-1이면 아직 없음), at: 일기 id, t: 저장 타이머}
+const TX=24,TY=74;
+function tyPlace(it){const m=lines(it);it.x=TX+m.w/2;it.y=Math.min(590,TY+m.l.length*m.h/2)}
+function tyFit(){const e=$('#ty'),g=$('#stage');if(!e)return;const k=g.clientWidth/360,q=e.style;q.left=TX*k+'px';q.top=TY*k+'px';q.width=312*k+'px';q.fontSize=18*k+'px';q.height='auto';q.height=Math.min(Math.max(e.scrollHeight,60),g.clientHeight-TY*k-8)+'px'}
+function tyStart(){ty={i:-1,at:V.cur};editor();const e=$('#ty');tyFit();e.focus({preventScroll:true})}
+function tyInput(){const e=$('#ty'),d=doc();if(!e||!d)return;const v=e.value;
+ if(ty.i<0&&v.trim()){mark();d.items.push({t:'tx',v,f:'melody',c:'#3B2E26',z:18,wd:312,st:'',x:0,y:0,s:1,r:0});ty.i=d.items.length-1}
+ if(ty.i>=0){const it=d.items[ty.i];it.v=v;tyPlace(it);clearTimeout(ty.t);ty.t=setTimeout(save,300)}tyFit()}
+function tyEnd(){if(!ty)return;const d=doc(),i=ty.i;clearTimeout(ty.t);ty=null;if(!d)return;
+ if(i>=0){const it=d.items[i];it.v=it.v.replace(/\s+$/,'');if(it.v.trim()){tyPlace(it);sel=i}else{d.items.splice(i,1);un=[]}save()}
+ editor();if(sel>=0&&!pref('tip1')){pref('tip1','1');toast('끌어서 옮기고, 모서리 점으로 크기를 바꿔요')}}
+$('#view').addEventListener('input',e=>{if(e.target.id!=='ty')return;
+ // 엔터(폰 키보드 포함)면 줄을 바꾸지 않고 글을 끝내요. Shift+엔터는 줄 바꿈
+ if((e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')&&!ty.shift){const t=e.target,c=t.selectionStart;if(t.value[c-1]==='\n')t.value=t.value.slice(0,c-1)+t.value.slice(c);tyInput();return tyEnd()}
+ tyInput()});
+$('#view').addEventListener('keydown',e=>{if(e.target.id==='ty'&&ty)ty.shift=e.shiftKey});
+// 위쪽 버튼을 눌러도 키보드가 닫히지 않게, 종이를 누르면 글을 끝내게
+for(const n of['pointerdown','mousedown'])$('#view').addEventListener(n,e=>{if(ty&&e.target.closest('.bar'))e.preventDefault()});
+$('#view').addEventListener('focusout',e=>{if(e.target.id==='ty')setTimeout(()=>{if(ty&&document.hasFocus()&&document.activeElement?.id!=='ty')tyEnd()},0)});
+addEventListener('resize',tyFit);
 
 /* ---------- 창 ---------- */
 let mineDel=false,tplDel=false,Q=null,sc='장식',tx0={v:'',f:'melody',c:'#3B2E26',st:'',wd:300,z:18},txi=-1;
@@ -262,9 +285,9 @@ async function resGo(){if(sending||!bakFile)return;sending=true;pErr('여는 중
 APP_INFO.backup={save:bakS,open(){if(demo)return toast('예시를 닫은 뒤에 불러와 주세요');$('#bak').click()}};
 
 /* ---------- 동작 ---------- */
-function openPage(id,edit){V={cur:id,edit:!!edit};const d=pd(doc().date);month=new Date(d.getFullYear(),d.getMonth(),1);sel=-1;mode='';un=[];re=[];render()}
-function newPage(date){const last=sorted().at(-1),p={id:uid(),date,at:Date.now(),paper:last?.v?last.paper:'plain',bg:last?.v?last.bg:'#FFFFFF',v:2,items:[]};D.pages.push(p);put('pages',p);openPage(p.id,1)}
-function leave(){const d=doc();if(d&&!d.items.length&&!un.length){D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id)}V={cur:null,edit:false};render()}
+function openPage(id,edit){ty=null;V={cur:id,edit:!!edit};const d=pd(doc().date);month=new Date(d.getFullYear(),d.getMonth(),1);sel=-1;mode='';un=[];re=[];render()}
+function newPage(date){const last=sorted().at(-1),p={id:uid(),date,at:Date.now(),paper:last?.v?last.paper:'plain',bg:last?.v?last.bg:'#FFFFFF',v:2,items:[]};D.pages.push(p);put('pages',p);openPage(p.id,1);tyStart()}
+function leave(){if(ty)tyEnd();const d=doc();if(d&&!d.items.length&&!un.length){D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id)}V={cur:null,edit:false};render()}
 const A={
  bakGo,resGo,close,back:leave,write(){stamp=null;A.day(today())},page(v){openPage(v)},
  go(v){v&&openPage(v)},edit(){openPage(V.cur,1)},
@@ -274,6 +297,7 @@ const A={
  more1(){const d=doc();close();newPage(d.date)},chDate(){dateS('날짜 바꾸기','dateOk',doc().date)},dateOk(){const v=$('#dd').value;if(!v)return;doc().date=v;save();close();render()},
  delPage(){const d=doc();close();D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id);leave();toast('일기를 지웠어요',()=>{D.pages.push(d);put('pages',d);render()})},
  mon(v){month=new Date(month.getFullYear(),month.getMonth()+ +v,1);render()},monNow(){month=new Date();render()},
+ tyOk:tyEnd,tyNl(){const e=$('#ty'),a=e.selectionStart;e.setRangeText('\n',a,e.selectionEnd,'end');e.focus();tyInput();e.scrollTop=e.scrollHeight},
  calPick(){pick=true;mineDel=false;sc=recent().length?'최근':'장식';stickers()},calDel(){stamp=stamp.del?null:{del:1};stamp?stampBar():A.calPick()},calEnd(){stamp=null;render()},
  day(v){if(stamp)return doStamp(v);const a=D.pages.filter(p=>p.date===v);if(!a.length)return newPage(v);if(a.length===1)return openPage(a[0].id);sheet(sh(fd(v))+`<div class="pages">${a.map(x=>`<button class="th" data-a="dayPage" data-v="${x.id}">${svg(x)}</button>`).join('')}</div>`)},
  dayPage(v){close();openPage(v)},
@@ -295,8 +319,8 @@ const A={
  demoOn(){stamp=null;keep=D;demo=true;D=sample();V={cur:null,edit:false};month=new Date();render();$('#view').scrollTop=0},demoOff(){stamp=null;D=keep;demo=false;V={cur:null,edit:false};close();render()}};
 let keep;
 document.addEventListener('click',e=>{if(e.target.id==='dim')return close();const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});
-window.onBackKey=()=>{if(window.AppInfo&&AppInfo.isOpen()){AppInfo.close();return true}if(!$('#dim').hidden){close();return true}if(V.cur){if(mode==='draw'){A.drawEnd();return true}A[V.edit?'done':'back']();return true}if(stamp){A.calEnd();return true}if(demo){A.demoOff();return true}return false};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dim').hidden)close();else if(V.cur)A[V.edit?'done':'back']();else if(stamp)A.calEnd()});
+window.onBackKey=()=>{if(window.AppInfo&&AppInfo.isOpen()){AppInfo.close();return true}if(!$('#dim').hidden){close();return true}if(ty){tyEnd();return true}if(V.cur){if(mode==='draw'){A.drawEnd();return true}A[V.edit?'done':'back']();return true}if(stamp){A.calEnd();return true}if(demo){A.demoOff();return true}return false};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dim').hidden)close();else if(ty)tyEnd();else if(V.cur)A[V.edit?'done':'back']();else if(stamp)A.calEnd()});
 $('#file').onchange=async e=>{const l=[...e.target.files].slice(0,10);e.target.value='';let bad=0;const now=V.cur;
  for(const f of l){const u=URL.createObjectURL(f),im=new Image();im.src=u;try{await im.decode();if(V.cur!==now||!V.edit)break;const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const z=190/Math.max(c.width,c.height);add({t:'im',src:c.toDataURL('image/jpeg',.82),w:Math.round(c.width*z),h:Math.round(c.height*z),f:1})}catch(_){bad++}URL.revokeObjectURL(u)}
  if(bad)toast('열 수 없는 사진이 있어요. 다른 사진을 골라 주세요')};

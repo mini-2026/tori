@@ -20,14 +20,16 @@ with sync_playwright() as p:
         g.on('requestfailed',lambda q:errs.append('못 읽음 '+q.url)); g.on('pageerror',lambda e:errs.append(str(e)))
         g.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
         def go(): g.goto(BASE); g.wait_for_timeout(450)
-        def a(n,v=None): g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v is not None else '')).first.click(timeout=5000)
+        def a(n,v=None):
+            if n!='tyOk' and g.locator('[data-a=tyOk]').count(): g.locator('[data-a=tyOk]').click()
+            g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v is not None else '')).first.click(timeout=5000)
         def au(n):
             r=g.evaluate(AUD);
             if r: bad.append(f'{w} {n}: {r}')
             if w==360:
                 g.wait_for_timeout(230); g.screenshot(path=f'/tmp/s{len(shots):02}.png'); shots.append(n)
         go(); ck('빈 시작',g.locator('.hello').count()==1); ck('밝게',g.evaluate("document.documentElement.dataset.look")=='light'); au('empty')
-        a('write'); a('stk'); g.wait_for_timeout(200); au('stk'); a('stkCat','메모지'); au('memo stk'); [(a('stkCat',c),g.wait_for_timeout(120),au(c)) for c in ('토끼랑 병아리','음식','일상')]; a('stkCat','수달'); a('stkAdd','@o01'); ck('추가',g.locator('[data-i]').count()==1); au('sel')
+        a('write'); g.wait_for_timeout(150); au('typing'); a('stk'); g.wait_for_timeout(200); au('stk'); a('stkCat','메모지'); au('memo stk'); [(a('stkCat',c),g.wait_for_timeout(120),au(c)) for c in ('토끼랑 병아리','음식','일상')]; a('stkCat','수달'); a('stkAdd','@o01'); ck('추가',g.locator('[data-i]').count()==1); au('sel')
         r=g.locator('#stage svg').bounding_box(); k=r['width']/360
         def P(x,y): return r['x']+x*k,r['y']+y*k
         t0=g.locator('[data-i="0"]').get_attribute('transform')

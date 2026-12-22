@@ -116,3 +116,7 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 #stamp{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:20px;padding:8px 10px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.18)}#stamp[hidden]{display:none}#stamp p{flex:1;font-weight:600;line-height:1.35}
 #stamp .cur{width:52px;height:52px;padding:5px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none}#stamp .cur svg:not(.ic),#stamp .cur img{width:100%;height:100%}#stamp [aria-pressed=true]{background:var(--pt);color:var(--pi)}#stamp .mid{background:var(--pt);color:var(--pi)}
 #app.writing #calb,#app.stamping #calb,#app.stamping #fab,#app.stamping #ver{display:none!important}
+/* 바로 쓰기 */
+#stage.ty{display:block;position:relative}#stage.ty>div{width:100%}
+#ty{position:absolute;margin:0;padding:0;border:0;outline:0;resize:none;background:none;color:#3B2E26;font-family:"Hi Melody","Noto Sans KR",sans-serif;line-height:1.5;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;caret-color:#C94F43}#ty:focus-visible{outline:0}#ty::placeholder{color:#75706A;opacity:1}
+.bar .txt{color:inherit;text-decoration:none;font-weight:600;white-space:nowrap;padding:0 10px}
