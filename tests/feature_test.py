@@ -1,0 +1,74 @@
+"""이미지 저장·백업(비밀번호·망가진 파일·나쁜 값)·폰 앱 연결·뒤로 가기 테스트"""
+from playwright.sync_api import sync_playwright
+import os, json, http.server, threading, functools, subprocess, sys, base64
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../android/assets')
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT)); threading.Thread(target=srv.serve_forever,daemon=True).start()
+B=f'http://127.0.0.1:{srv.server_port}/index.html'
+bad=[]; errs=[]
+def ck(n,c):
+    print(('✅ ' if c else '❗ ')+n)
+    if not c: bad.append(n)
+SEAL="""async([pw,data])=>{const te=new TextEncoder(),salt=new Uint8Array(16).fill(3),iv=new Uint8Array(12).fill(5);const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt']);
+const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode('TORIBAK1')},k,te.encode(data)));const b=[...te.encode('TORIBAK1'),...salt,...iv,...c];let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s)}"""
+with sync_playwright() as p:
+    br=p.chromium.launch()
+    def page(init=None,**k):
+        c=br.new_context(viewport={'width':390,'height':800},accept_downloads=True,**k); g=c.new_page()
+        g.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v1.0.0'}))
+        g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
+        if init: g.add_init_script(init)
+        g.goto(B); g.wait_for_timeout(500); return g
+    def a(g,n,v=None): g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v else '')).first.click(timeout=4000)
+    def wt(g,sel,t):
+        for _ in range(200):
+            if g.locator(sel).count() and t in (g.locator(sel).first.text_content() or ''): return True
+            g.wait_for_timeout(100)
+        raise SystemExit(f'❗ 안내 문구 없음: {t} / '+(g.locator(sel).first.text_content() if g.locator(sel).count() else ''))
+    toast=lambda g,t:wt(g,'#toast',t)
+    subprocess.run(['convert','-size','400x300','gradient:orange-blue','/tmp/ph.jpg'])
+    g=page(); a(g,'write'); a(g,'stk'); a(g,'stkAdd','@d05'); a(g,'text') if g.locator('[data-a=text]').count() else (g.mouse.click(370,600),a(g,'text'))
+    g.fill('#tv','오늘의 일기 <b>&'); a(g,'txS','label'); a(g,'txOk'); g.mouse.click(380,560); a(g,'tape'); a(g,'tpAdd','9'); g.mouse.click(380,560)
+    a(g,'stk'); a(g,'stkCat','메모지'); a(g,'stkAdd','메모.0'); g.mouse.click(380,560); g.set_input_files('#file','/tmp/ph.jpg'); g.wait_for_timeout(500); a(g,'done')
+    g.screenshot(path='/tmp/x_page.png'); a(g,'pageMenu')
+    with g.expect_download(timeout=30000) as d: a(g,'saveImg')
+    d.value.save_as('/tmp/x_img.png'); out=subprocess.run(['identify','-format','%w %h %k','/tmp/x_img.png'],capture_output=True,text=True).stdout.split(); print(out); ck('이미지 저장 1080x1800',out[:2]==['1080','1800'] and int(out[2])>500)
+    # 백업
+    g.click('[data-a=back]'); g.click('#ver'); g.get_by_text('백업 파일로 저장').click(); g.fill('#p1','짧아'); a(g,'bakGo'); ck('짧은 비밀번호 막기','8자' in g.inner_text('#pe'))
+    g.fill('#p1','비밀번호 12345'); g.fill('#p2','다름'); a(g,'bakGo'); ck('다른 비밀번호 막기','달라요' in g.inner_text('#pe'))
+    g.fill('#p2','비밀번호 12345')
+    with g.expect_download(timeout=30000) as d: a(g,'bakGo')
+    d.value.save_as('/tmp/b.tori'); raw=open('/tmp/b.tori','rb').read(); ck('백업이 잠겨 있음',raw[:8]==b'TORIBAK1' and '오늘의'.encode() not in raw and b'data:image' not in raw)
+    h=page()
+    def res(h,f,pw):
+        h.set_input_files('#bak',f); h.wait_for_timeout(300)
+        if h.locator('#p1').count(): h.fill('#p1',pw); a(h,'resGo')
+    res(h,'/tmp/b.tori','틀린 비밀번호'); wt(h,'#pe','다르거나'); ck('틀린 비밀번호로 안 열림',h.locator('.strip .th').count()==0); a(h,'close')
+    res(h,'/tmp/b.tori','비밀번호 12345'); toast(h,'1장을 불러왔어요'); ck('다른 폰에서 불러오기',h.locator('.strip .th').count()==1)
+    n=g.locator('.strip .th [data-i]').count(); ck(f'내용 그대로 {n}',n>=5 and h.locator('.strip .th [data-i]').count()==n)
+    res(h,'/tmp/b.tori','비밀번호 12345'); toast(h,'이미 모두'); ck('두 번 불러와도 안 겹침',h.locator('.strip .th').count()==1)
+    h.reload(); h.wait_for_timeout(500); ck('불러온 뒤 다시 열어도 남음',h.locator('.strip .th').count()==1)
+    open('/tmp/bad1.tori','wb').write(raw[:200]+bytes([raw[200]^1])+raw[201:]); res(h,'/tmp/bad1.tori','비밀번호 12345'); wt(h,'#pe','망가졌'); ck('망가진 파일 막기',True); a(h,'close')
+    open('/tmp/bad2.tori','wb').write(b'hello'*40); res(h,'/tmp/bad2.tori','x'); toast(h,'토리 백업 파일이 아니에요'); ck('다른 파일 막기',True)
+    # 나쁜 값이 든 백업: 스크립트가 끼어들 수 없어야 함
+    X='"><img src=x onerror=window.__pwn=1><script>window.__pwn=1</script>'; ok=dict(id='abcdef123',at=1,date='2026-12-05',paper='grid',bg='#FFFFFF',items=[])
+    it=dict(x=100,y=100,s=1,r=0)
+    evil=[dict(ok,items=[dict(it,t='tx',v=X,f='melody',c='#112233'),dict(it,t='tx',v='a',f='melody',c=X),dict(it,t='tx',v='a',f='constructor',c='#112233'),dict(it,t='st',k=X),dict(it,t='st',k='@__proto__'),dict(it,t='st',k='constructor.0'),dict(it,t='im',src='https://evil.example/a.png',w=50,h=50),dict(it,t='im',src='data:image/svg+xml;base64,AAAA',w=50,h=50),dict(it,t='im',src='data:image/png;base64,AAAA"'+X,w=50,h=50),dict(it,t='tp',k=X),dict(it,t='tp',k=99),dict(t='dr',p=[1,2,X,4],c='#112233',w=3),dict(t='dr',p=[1,2,3,4],c='red" onload="1',w=3),dict(it,t='tx',v='b',f='gaegu',c='#112233',x='1"'),None,5]),
+          dict(ok,id=X),dict(ok,id='abcdef124',date=X),dict(ok,id='abcdef125',date='2026-13-45'),dict(ok,id='abcdef126',bg=X),dict(ok,id='abcdef127',paper='__proto__'),None,[],'x']
+    blob=h.evaluate(SEAL,['pw123456',json.dumps(dict(v=1,pages=evil,mine=[dict(id='abcdef130',src=X,w=10,h=10,at=1)],tpl=[dict(ok,id='a'+X)]))]); open('/tmp/evil.tori','wb').write(base64.b64decode(blob))
+    e0=len(errs); e=page(); res(e,'/tmp/evil.tori','pw123456'); toast(e,'1장을 불러왔어요'); e.wait_for_timeout(400)
+    ck('나쁜 값은 빼고 글은 글자로만',e.evaluate('window.__pwn')is None and e.locator('.strip .th [data-i],.strip .th [data-d]').count()==1 and e.locator('img[src=x]').count()==0 and '<script>' in e.locator('.strip svg text').last.text_content() + e.locator('.strip').inner_text())
+    # 폰 앱 연결(흉내)
+    MOCK="window.__n={w:0,s:[]};window.Bridge={isApp:()=>true,version:()=>'1.0.0',openUrl(){},updateInBrowser(){__n.s.push('upd')},fileStart(){__n.w=0;return true},fileWrite(b){__n.w+=atob(b).length;return true},fileAbort(){},imageSave(n){__n.s.push(n+':'+__n.w);setTimeout(()=>onFileSaved('image',1),50)},backupSave(n){__n.s.push(n+':'+__n.w);setTimeout(()=>onFileSaved('backup',0),50)},bar(c,l){__n.bar=c+l}}"
+    m=page(MOCK); a(m,'write'); a(m,'stk'); a(m,'stkAdd'); a(m,'done'); a(m,'pageMenu'); a(m,'saveImg'); toast(m,'갤러리에 이미지를'); x=m.evaluate('__n.s[0]'); print(x); ck('폰 앱 이미지 저장',x.startswith('tori-20') and int(x.split(':')[1])>20000)
+    ck('상태 표시줄 색',m.evaluate('__n.bar')=='#F1F0EDtrue')
+    bk=lambda:m.evaluate('window.onBackKey()'); a(m,'edit'); a(m,'stk'); r=[bk(),m.locator('#dim').is_hidden(),bk(),m.locator('[data-a=edit]').count()==1,bk(),m.locator('.cal').count()==1]; m.click('#ver'); r+=[bk(),m.locator('.ai-sheet').count()==0,bk()==False]; ck(f'뒤로 가기 차례 {r}',all(r))
+    m.click('#ver'); m.get_by_text('백업 파일로 저장').click(); m.fill('#p1','abcdefgh'); m.fill('#p2','abcdefgh'); a(m,'bakGo'); toast(m,'취소'); ck('폰 앱 백업 저장',m.evaluate('__n.s[1]').startswith('tori-'))
+    # 새 버전
+    v=br.new_context(viewport={'width':390,'height':800}).new_page(); v.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v1.0.1'})); v.add_init_script(MOCK); v.goto(B); v.wait_for_timeout(700)
+    ck('새 버전이면 노란 표시','new' in (v.get_attribute('#ver','class') or '')); v.click('#ver'); v.screenshot(path='/tmp/x_info.png'); ck('업데이트 안내','새 버전(v1.0.1)' in v.inner_text('.ai-sheet'))
+    f=br.new_context(viewport={'width':390,'height':800}).new_page(); f.route('https://api.github.com/**',lambda r:r.abort()); f.goto(B); f.wait_for_timeout(500); f.click('#ver'); ck('확인 실패를 최신으로 안 보임','확인하지 못했어요' in f.inner_text('.ai-sheet'))
+    s=page(color_scheme='dark'); ck('다크 폰도 밝게',s.evaluate('document.documentElement.dataset.look')=='light'); fs=s.evaluate('[...document.fonts].filter(f=>f.status=="loaded").length'); ck(f'글꼴 {fs}개 읽음',fs>=6); s.screenshot(path='/tmp/x_home.png')
+    br.close()
+print('오류',errs[:6]); print('실패',bad); sys.exit(bool(errs or bad))

@@ -1,0 +1,314 @@
+'use strict';
+{
+// 그림은 pics.js 한 파일에 모아 두고 한 번만 풀어서 쓴다
+const U={};for(const k in window.PICS||{})U[k]=URL.createObjectURL(new Blob([Uint8Array.from(atob(PICS[k]),c=>c.charCodeAt(0))],{type:'image/webp'}));
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const p2=n=>String(n).padStart(2,'0'), ds=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)}, today=()=>ds(new Date());
+const fd=s=>{const d=pd(s);return (d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+'일월화수목금토'[d.getDay()]};
+
+/* ---------- 아이콘 ---------- */
+const IC={shelf:'M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-1 2 15-3.5 1z',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3',redo:'M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3',more:'M12 5v.01M12 12v.01M12 19v.01',x:'M6 6l12 12M18 6L6 18',
+stk:'M20 12a8 8 0 10-8 8zM20 12h-4a4 4 0 00-4 4v4M9 10v.01M14 9v.01',img:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15 9v.01',txt:'M5 6h14M12 6v13M9 19h6',pen:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',tape:'M3 14l14-9 4 6-14 9zM8 11l3 6M13 8l3 5',paper:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
+minus:'M6 12h12',plus:'M6 12h12M12 6v12',rot:'M19 12a7 7 0 11-2-5M18 3v4h-4',flip:'M12 4v16M9 8l-5 8h5zM15 8l5 8h-5z',front:'M9 9h11v11H9zM4 15V4h11',backw:'M4 4h11v11H4zM9 20h11V9',copy:'M8 8h12v12H8zM4 16V4h12',del:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',edit:'M4 20l1-4L16 5l3 3L8 19z',erase:'M8 20h12M5 15L14 5l6 6-8 9H9z',mark:'M6 20h12M9 16l-1-4 7-8 4 4-6 7z',ok:'M5 12l5 5L19 7',clock:'M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 3'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+
+/* ---------- 스티커 ---------- */
+const K='#3B2E26';
+const line=(d,c=K,w=4)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const F=(d,c)=>`<path d="${d}" fill="${c}"/>`,R=(x,y,w,h,r,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+const heart='M50 84C20 62 14 46 18 33 24 17 43 18 50 33 57 18 76 17 82 33 86 46 80 62 50 84Z',star='M50 12l11 24 27 3-20 18 6 27-24-14-24 14 6-27-20-18 27-3z';
+const S={};
+S['메모']=[F('M50 14C80 14 96 30 96 48 96 68 78 80 50 80 44 80 38 79 33 78 26 86 18 90 10 90 16 84 19 78 18 71 9 65 4 57 4 48 4 30 20 14 50 14Z','#F6CDB9')];
+const AR={"a00":0.85,"a01":0.95,"a02":0.64,"a03":0.74,"a04":1.11,"a05":0.78,"a06":0.75,"a07":0.67,"a08":0.7,"a09":1.09,"a10":1.28,"a11":1.38,"a12":0.88,"a13":0.76,"a14":1.2,"a15":0.62,"a16":0.84,"a17":0.8,"a18":0.93,"a19":0.94,"b00":0.64,"b01":0.8,"b02":0.6,"b03":0.6,"b04":0.61,"b05":0.66,"b06":0.84,"b07":0.75,"b08":0.61,"b09":0.63,"b10":0.8,"b11":0.84,"b12":0.62,"b13":0.69,"b14":0.7,"b15":0.67,"b16":0.78,"b17":0.72,"b18":0.64,"d00":0.94,"d01":0.99,"d02":1.04,"d03":1.01,"d04":1.22,"d05":1.14,"d06":1.31,"d07":0.96,"d08":1.58,"d09":0.67,"d10":2.83,"d11":2.81,"d12":2.81,"d13":2.81,"d14":2.83,"d15":1.25,"d16":1.07,"d17":1.02,"d18":1.99,"e00":1.02,"e01":0.76,"e02":1.13,"e03":1.07,"e04":1.41,"e05":1.1,"e06":1.15,"e07":1.14,"e08":1.49,"e09":1.14,"e10":0.95,"e11":1.15,"e12":1.36,"e13":0.61,"e14":1.04,"e15":0.84,"e16":0.63,"e17":0.78,"e18":0.8,"f00":0.76,"f01":0.74,"f02":0.69,"f03":0.9,"f04":0.71,"f05":0.83,"f06":0.78,"f07":0.73,"f08":0.9,"f09":0.93,"f10":0.66,"f11":0.99,"f12":0.89,"f13":1.12,"f14":0.82,"f15":0.95,"f16":0.87,"f17":0.68,"f18":1.28,"f19":0.93,"g00":0.64,"g01":0.99,"g02":0.75,"g03":0.81,"g04":0.74,"g05":0.99,"g06":1.55,"g07":0.87,"g08":1.0,"g09":1.34,"g10":0.87,"g11":0.79,"g12":1.01,"g13":0.97,"g14":1.28,"g15":0.93,"g16":0.73,"g17":1.26,"g18":1.51,"g19":0.99,"h00":1.45,"h01":0.97,"h02":1.04,"h03":1.12,"h04":0.8,"h05":0.99,"h06":0.98,"h07":1.18,"h08":1.23,"h09":1.21,"h10":0.99,"h11":1.04,"h12":0.85,"h13":0.92,"h14":1.05,"h15":1.5,"h16":1.98,"h17":1.4,"h18":0.71,"h19":1.01,"n00":1.11,"n01":1.21,"n02":0.83,"n03":1.17,"n04":0.75,"n05":0.84,"n06":1.01,"n07":1.03,"n08":0.83,"n09":0.99,"n10":0.72,"n11":1.34,"n12":1.05,"n13":0.78,"n14":0.76,"n15":2.32,"n16":1.31,"n17":0.47,"n18":1.26,"n19":1.01,"o00":0.98,"o01":0.92,"o02":0.92,"o03":0.9,"o04":0.96,"o05":0.85,"o06":0.84,"o07":0.88,"o08":0.97,"o09":0.94,"o10":0.83,"o11":1.29,"o12":0.94,"o13":0.97,"o14":0.9,"o15":0.94,"o16":1.06,"o17":1.22,"o18":0.8,"o19":0.96,"p00":0.59,"p01":0.75,"p02":1.65,"p03":0.9,"p04":0.92,"p05":1.49,"p06":0.84,"p07":0.96,"p08":1.04,"p09":0.93,"p10":0.61,"p11":0.71,"p12":1.0,"p13":1.08,"p14":0.65,"p15":0.74,"p16":1.13,"p17":1.2,"p18":1.39,"p19":1.33,"r00":0.77,"r01":0.7,"r02":0.62,"r03":0.74,"r04":0.6,"r05":0.98,"r06":0.69,"r07":0.93,"r08":0.62,"r09":0.87,"r10":0.59,"r11":0.61,"r12":1.18,"r13":1.3,"r14":0.61,"r15":0.61,"r16":0.83,"r17":0.77,"r18":0.68,"r19":0.9},pic=(p,a,b)=>Object.keys(AR).filter(k=>k[0]===p&&+k.slice(1)>=a&&+k.slice(1)<=b).map(k=>'@'+k);
+const CAT={'장식':[...pic('d',0,9),...pic('g',0,17)],'메모지':[...pic('d',15,18),'메모.0',...pic('g',18,19)],'토끼랑 병아리':[...pic('a',0,99),...pic('b',0,99)],'토끼':pic('r',0,99),'수달':pic('o',0,99),'친구들':pic('f',0,99),'음식':pic('e',0,99),'일상':pic('h',0,99),'소품':pic('p',0,99),'낙서':pic('n',0,99)};
+const stk=k=>{if(k[0]==='@')return Object.hasOwn(AR,k.slice(1))?`<image href="${U[k.slice(1)]}" width="100" height="100"/>`:'';const[c,i]=k.split('.');if(!Object.hasOwn(S,c))return'';return S[c]?.[i]||''}, ST=k=>{const m=stk(k);if(k[0]==='@')return m;return `<g class="o">${m}</g>${m}`};
+const face=(k)=>`<svg viewBox="-4 -4 108 108" aria-hidden="true">${stk(k)}</svg>`;
+
+/* ---------- 그리기 ---------- */
+const FONT={melody:['손글씨','"Hi Melody"',400],gaegu:['또박또박','Gaegu',700],pen:['흘림','"Nanum Pen Script"',400],gamja:['동글','"Gamja Flower"',400],dodum:['단정','"Gowun Dodum"',400]};
+const cx=document.createElement('canvas').getContext('2d');
+const LC=new Map();
+function lines(it){const z=it.z||24,wd=it.wd||300,key=[it.f,z,wd,it.v].join('|');let m=LC.get(key);if(m)return m;
+ cx.font=`${FONT[it.f][2]} ${z}px ${FONT[it.f][1]},"Noto Sans KR",sans-serif`;const W=t=>cx.measureText(t).width,out=[];
+ for(const raw of it.v.split('\n')){let l='';for(const w of raw.split(/(?<= )/)){if(W((l+w).trimEnd())<=wd){l+=w;continue}if(l){out.push(l);l=''}for(const ch of w){if(W(l+ch)>wd&&l){out.push(l);l=''}l+=ch}}out.push(l)}
+ m={l:out,w:Math.max(24,...out.map(t=>W(t.trimEnd()))),z,h:z*1.5};if(LC.size>400)LC.clear();LC.set(key,m);return m}
+const light=c=>{const n=parseInt(c.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>170};
+function box(it){if(it.t==='st'){const a=AR[it.k.slice(1)]||1;return a>1?[94,90/a+4]:[90*a+4,94]};if(it.t==='tp')return[150,26];if(it.t==='im')return it.f==1?[it.w+16,it.h+38]:[it.w,it.h];const m=lines(it),p=it.st==='label'?20:8;return[m.w+p,m.l.length*m.h+(p>8?8:2)]}
+const TP=[['#F7C53B',0],['#F7A8B4',1],['#9BD0EE',2],['#F0503C',1],['#5B8DEF',2],['#fff',3],['#A7D3A2',1],['#C9B08A',0],['#3B2E26',4],['#F08A24',5],['#3B2E26',6],['#5B8DEF',7]];
+function tape(k){const[c,p]=TP[k];if(p>3){let q='<rect x="-75" y="-13" width="150" height="26" fill="transparent"/>';if(p===4)for(let x=-70;x<=70;x+=20)q+=`<path d="M${x-3} 0h6M${x-1.5} -2.6l3 5.2M${x+1.5} -2.6l-3 5.2" stroke="${c}" stroke-width=".8" stroke-linecap="round"/><circle cx="${x+7}" cy="-2" r="1" fill="${c}"/><circle cx="${x+12}" cy="2" r="1" fill="${c}"/>`;if(p===5){let d="M-73 0";for(let i=0;i<12;i++)d+="q3-7 6 0t6 0";q+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`}if(p===6)q+=`<path d="M-73 0H73" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 6"/>`;if(p===7)for(let x=-68;x<=68;x+=17)q+=`<path transform="translate(${x-5} -5) scale(.1)" d="${(x+68)/17&1?heart:star}" fill="${c}"/>`;return q}let s=`<path d="M-75-13H75l-4 4 4 4-4 5 4 4-4 5 4 4H-75l4-4-4-5 4-4-4-5 4-4z" fill="${c}" opacity=".86"/>`;for(let x=-64;x<=64;x+=p===1?16:12)s+=p===1?`<path d="M${x}-13h7l-6 26h-7z" fill="#fff" opacity=".55"/>`:p===2?`<circle cx="${x}" cy="${(x/12&1)?-5:5}" r="2.8" fill="#fff" opacity=".85"/>`:p===3?`<path d="M${x}-13v26" stroke="#5B8DEF" stroke-width="1.5" opacity=".6"/>`:'';return s+(p===3?'<path d="M-72 0H72" stroke="#5B8DEF" stroke-width="1.5" opacity=".6"/>':'')}
+function inner(it){
+ if(it.t==='st')return `<g transform="scale(${it.fx?-.9:.9} .9) translate(-50 -50)">${ST(it.k)}</g>`;
+ if(it.t==='tp')return tape(it.k);
+ if(it.t==='im'){const x=-it.w/2,y=-it.h/2-(it.f==1?11:0);return (it.f==1?`<rect x="${x-8}" y="${y-8}" width="${it.w+16}" height="${it.h+38}" rx="3" fill="#fff" stroke="#D5DCE4"/>`:'')+`<image href="${it.src}" x="${x}" y="${y}" width="${it.w}" height="${it.h}" ${it.f>1?`style="clip-path:${it.f==2?'inset(0 round 16px)':'circle(closest-side)'}"`:''}/>`}
+ const m=lines(it),h=m.l.length*m.h,x=-m.w/2,L=it.st==='label',[bw,bh]=box(it),X=bw/2,Y=bh/2,fill=L?(light(it.c)?'#3B2E26':'#fff'):it.c;let g=`<rect x="${-X}" y="${-Y}" width="${bw}" height="${bh}" fill="transparent"/>`;
+ if(L)g+=`<path d="M${-X+2} ${-Y+3}L${X-1} ${-Y}L${X-3} ${Y-1}L${-X} ${Y}Z" fill="${it.c}" opacity=".92"/>`;
+ if(it.st==='hl')g+=m.l.map((t,i)=>t.trim()?`<rect x="${x-3}" y="${-h/2+i*m.h+m.z*.72}" width="${cx.font=`${FONT[it.f][2]} ${m.z}px ${FONT[it.f][1]},"Noto Sans KR",sans-serif`,cx.measureText(t.trimEnd()).width+6}" height="${m.z*.55}" rx="3" fill="#FFE27A" opacity=".8"/>`:'').join('');
+ if(it.st==='out')g+=`<g font-family='${FONT[it.f][1]},"Noto Sans KR",sans-serif' font-weight="${FONT[it.f][2]}" font-size="${m.z}" fill="none" stroke="#C9D3DF" stroke-width="${m.z*.32+2.4}" stroke-linejoin="round">${m.l.map((t,i)=>`<text x="${x}" y="${(-h/2+i*m.h+m.z*1.08+1).toFixed(1)}">${esc(t)}</text>`).join('')}</g>`;
+ return g+`<text font-family='${FONT[it.f][1]},"Noto Sans KR",sans-serif' font-weight="${FONT[it.f][2]}" font-size="${m.z}" fill="${fill}" ${it.st==='out'?`stroke="#fff" stroke-width="${m.z*.32}" stroke-linejoin="round" paint-order="stroke"`:''}>${m.l.map((t,i)=>`<tspan x="${x}" y="${(-h/2+i*m.h+m.z*1.08).toFixed(1)}" xml:space="preserve">${esc(t)||' '}</tspan>`).join('')}</text>`}
+const tf=it=>`translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.r.toFixed(1)}) scale(${it.s.toFixed(3)})`;
+const pathD=p=>{if(p.length<3)return`M${p[0]} ${p[1]}h.1`;let d=`M${p[0]} ${p[1]}`;for(let i=2;i<p.length-2;i+=2)d+=`Q${p[i]} ${p[i+1]} ${(p[i]+p[i+2])/2} ${(p[i+1]+p[i+3])/2}`;return d+`L${p[p.length-2]} ${p[p.length-1]}`};
+const ink=it=>`<path d="${pathD(it.p)}" fill="none" stroke="${it.c}" stroke-width="${it.w}" stroke-linecap="round" stroke-linejoin="round" ${it.o?'opacity=".4"':''}/>`;
+const items=a=>a.map((it,i)=>it.t==='dr'?`<g data-d="${i}">${ink(it)}</g>`:`<g data-i="${i}" transform="${tf(it)}">${inner(it)}</g>`).join('');
+const PAPER={plain:'무지',line:'줄',grid:'모눈',dot:'도트',draw:'그림일기'},PBG=['#FFFFFF','#FFF8E3','#FDE9E7','#E3F1FA','#E9F3E2','#EFE9DD'];
+const WD=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+// 화면 비율이 달라도 끝까지 이어지게 종이 밖(-400~760, ~1000)까지 그린다
+function paper(d){let s=`<rect x="-400" width="1160" height="1000" fill="${d.bg}"/>`,g='';const L='#9DB6CC',t=pd(d.date),y0=t.getFullYear()===new Date().getFullYear()?'':t.getFullYear()+'.';
+ if(d.paper==='line')for(let y=92;y<1000;y+=30)g+=`M-400 ${y}H760`;
+ if(d.paper==='grid'){for(let x=-396;x<760;x+=24)g+=`M${x} 57V1000`;for(let y=81;y<1000;y+=24)g+=`M-400 ${y}H760`}
+ if(d.paper==='draw'){g='M20 74H340V326H20Z';for(let y=326;y<=578;y+=36)g+=`M20 ${y}H340`;for(let x=20;x<=340;x+=40)g+=`M${x} 326V578`}
+ if(d.paper==='dot')s+=`<path d="${Array.from({length:46},(_,r)=>`M-400 ${80+r*20}H761`).join('')}" stroke="${L}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 20"/>`;
+ if(g)s+=`<path d="${g}" fill="none" stroke="${L}" stroke-width="1" opacity="${d.paper==='grid'?.32:.7}"/>`;
+ return s+`<path d="M-400 57H760" stroke="#1C2128" stroke-opacity=".12"/><text x="18" y="38" font-family='-apple-system,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif' font-weight="800" fill="#111"><tspan font-size="26" letter-spacing="-.8">${y0}${t.getMonth()+1}.${t.getDate()}</tspan><tspan font-size="11.5" dx="7">${WD[t.getDay()]}</tspan></text>`}
+const svg=(d,c='')=>`<svg class="${c}" viewBox="0 0 360 600" role="img" aria-label="${fd(d.date)} 일기">${paper(d)}${items(d.items)}</svg>`;
+
+/* ---------- 저장: 이 브라우저의 IndexedDB ---------- */
+let D={pages:[],mine:[],tpl:[]},demo=false,dbP=new Promise(r=>{try{const q=indexedDB.open('tori',1);q.onupgradeneeded=()=>{for(const n of['pages','mine','tpl'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n,{keyPath:'id'})};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+let warned=false;const fail=()=>{if(!warned){warned=true;toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요')}};
+const tx=async(s,f)=>{if(demo)return;const db=await dbP;if(!db)return fail();try{const t=db.transaction(s,'readwrite');f(t.objectStore(s));t.onabort=t.onerror=fail}catch(e){fail()}};
+const put=(s,o)=>tx(s,q=>q.put(JSON.parse(JSON.stringify(o)))),rm=(s,id)=>tx(s,q=>q.delete(id));
+const all=async s=>{const db=await dbP;if(!db)return[];return new Promise(r=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>r([])})};
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('tori_'+k);localStorage.setItem('tori_'+k,v)}catch(e){return null}};
+
+/* ---------- 화면 상태 ---------- */
+let V={cur:null,edit:false},month=new Date(),sel=-1,mode='',un=[],re=[],pen={k:'pen',c:'#3B2E26',w:4};
+const doc=()=>D.pages.find(p=>p.id===V.cur),sorted=()=>[...D.pages].sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);
+let tt;function toast(m,undo){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span>`+(undo?'<button>되돌리기</button>':'<span></span>');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?6000:2600);if(undo)t.querySelector('button').onclick=()=>{t.hidden=true;undo()}}
+let keepT=false,lastF;function sheet(h,cls='',clear){lastF=document.activeElement;const s=$('#sheet');s.className=cls;s.innerHTML=h;s.scrollTop=0;$('#dim').hidden=false;$('#dim').className=clear?'clear':''}
+function close(){if($('#dim').hidden)return;$('#dim').hidden=true;$('#sheet').innerHTML='';lastF?.isConnected&&lastF.focus?.({preventScroll:true})}
+const sh=t=>`<div class="sh"><h2>${t}</h2><button class="ib" data-a="close" aria-label="닫기">${ic('x')}</button></div>`;
+
+/* ---------- 달마다 바뀌는 그림 ---------- */
+// 달마다 바뀌는 스티커
+const MON=[['a14'],['b02'],['a15'],['a19'],['a04'],['a16'],['a18'],['a12'],['a10'],['a00'],['a08'],['a09']];
+const im=(k,x,y,w,t=0)=>U[k]?`<svg viewBox="0 0 100 100" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px;transform:rotate(${t}deg)" aria-hidden="true"><image href="${U[k]}" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg>`:'';
+const face1=p=>{let b=null;for(const it of p.items){if(it.t==='im')return`<img src="${it.src}" alt="" ${it.cut?'style="border-radius:0;object-fit:contain"':''}>`;if(it.t==='st'&&(!b||it.s>=b.s))b=it}return b?`<svg viewBox="-3 -3 106 106" aria-hidden="true">${ST(b.k)}</svg>`:`<svg viewBox="0 0 100 100" aria-hidden="true">${R(20,10,60,80,8,p.bg==='#FFFFFF'?'#FFE9B8':p.bg)+line('M33 32h34M33 48h34M33 64h20','#8FA3C8',5)}</svg>`};
+function render(){if(!keepT)$('#toast').hidden=true;keepT=false;
+ $('#demo').hidden=!demo;const e=!!V.cur;$('#app').classList.toggle('writing',e);
+ const dk=document.documentElement.dataset.look==='dark',st=$('#app').style;
+ // 머리 바탕, 머리 글씨, 강조, 강조 위 글씨
+ const T=dk?['#1C1B1A','#F4F1EC','#F4F1EC','#1C1B1A']:['#F1F0ED','#1F1E1C','#1F1E1C','#FFFFFF'];
+ ['--ac','--at','--pt','--pi'].forEach((k,i)=>st.setProperty(k,T[i]));document.body.style.background=T[0];$('meta[name=theme-color]').content=T[0];window.Bridge?.bar?.(T[0],!dk);
+ if(e)return editor();
+ const has=D.pages.some(p=>p.date===today());$('#fab').innerHTML=ic(has?'paper':'edit')+(has?'오늘 일기':'오늘 쓰기');$('#view').innerHTML=calendar()}
+function memo(){const t=today(),y=+t.slice(0,4),l=sorted().filter(p=>p.date.slice(5)===t.slice(5)&&+p.date.slice(0,4)<y).reverse();return l.map(p=>{const n=y-p.date.slice(0,4),w=p.items.find(i=>i.t==='tx');return `<button class="memo" data-a="page" data-v="${p.id}">${svg(p)}<span><b>${n===1?'작년':n+'년 전'} 오늘</b><small>${w?esc(w.v.replace(/\s+/g,' ').slice(0,40)):fd(p.date)}</small></span></button>`}).join('')}
+function calendar(){const y=month.getFullYear(),m=month.getMonth(),st=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=today(),M=MON[m],by={},pre=y+'-'+p2(m+1);let c='';
+ const mine=sorted().filter(p=>p.date.startsWith(pre));for(const p of mine)(by[p.date]??=[]).push(p);
+ for(let i=0;i<st;i++)c+='<span></span>';
+ for(let d=1;d<=n;d++){const k=pre+'-'+p2(d),a=by[k]||[],w=(st+d-1)%7;c+=`<button class="day ${k===t?'now':''} ${w?w===6?'sat':'':'sun'}" data-a="day" data-v="${k}" aria-label="${fd(k)}${a.length?`, 일기 ${a.length}장`:', 쓰기'}"><span>${d}</span>${a[0]?face1(a[0]):''}${a.length>1?`<em>+${a.length-1}</em>`:''}</button>`}
+ const cnt=Object.keys(by).length,cur=pre===t.slice(0,7);
+ const nv=`<div class="nv"><button class="ib" data-a="mon" data-v="-1" aria-label="지난달">${ic('back')}</button><button class="ib" data-a="mon" data-v="1" aria-label="다음 달">${ic('next')}</button>${cur?'':'<button data-a="monNow">오늘로</button>'}</div>`,ti=`<h1 aria-label="${y}년 ${m+1}월"><b>${m+1}</b><span>${['January','February','March','April','May','June','July','August','September','October','November','December'][m]}<small>${y}${cnt?` · ${cnt}일 썼어요`:''}</small></span></h1>`;
+ return `<div id="sc"><div class="mt"><div style="padding-bottom:8px">${ti}${nv}</div><div class="art">${im(M[0],0,0,112)}</div></div></div>
+<div class="board"><div class="cal">${['SUN','MON','TUE','WED','THU','FRI','SAT'].map((w,i)=>`<i class="${i?i===6?'sat':'':'sun'}">${w}</i>`).join('')}${c}</div>${D.pages.length?'':`<div class="hello"><h2>날짜를 누르면 쓸 수 있어요</h2><p>일기에 붙인 스티커나 사진이 달력에 채워져요. 일기는 이 폰에만 저장돼요.</p><button class="txt" data-a="demoOn">예시로 둘러보기</button></div>`}${cur?memo():''}${mine.length?`<h2 class="sec">${m+1}월의 일기</h2><div class="strip">${mine.reverse().map(x=>`<button class="th" data-a="page" data-v="${x.id}">${svg(x)}<small>${fd(x.date).replace(/^.*월 /,'')}</small></button>`).join('')}</div>`:''}</div>`}
+
+/* ---------- 읽기·꾸미기 ---------- */
+function editor(){const d=doc(),l=sorted(),i=l.indexOf(d);
+ $('#view').innerHTML=`<div class="bar"><button class="ib" data-a="${V.edit?'done':'back'}" aria-label="${V.edit?'꾸미기 끝내기':'뒤로'}">${ic('back')}</button><h1 style="font-size:${V.edit?1.1:1.35}rem">${V.edit?'꾸미기':'토리'}</h1>${V.edit?`<button class="ib" id="un" data-a="undo" aria-label="되돌리기">${ic('undo')}</button><button class="ib" id="re" data-a="redo" aria-label="다시 하기">${ic('redo')}</button><button class="mid" data-a="done">완료</button>`:`<button class="ib" data-a="pageMenu" aria-label="일기 메뉴">${ic('more')}</button>`}</div><div id="stage" class="${V.edit?'ed':''}"><div></div></div><div id="tl"></div>`;
+ if(!V.edit)$('#tl').outerHTML=`<div class="read"><button class="ib" data-a="go" data-v="${l[i-1]?.id||''}" ${i>0?'':'disabled'} aria-label="이전 일기">${ic('back')}</button><button class="big" data-a="edit">꾸미기</button><button class="ib" data-a="go" data-v="${l[i+1]?.id||''}" ${i<l.length-1?'':'disabled'} aria-label="다음 일기">${ic('next')}</button></div>`;
+ paint();V.edit&&tools()}
+function paint(){const d=doc();$('#stage').style.background=d.bg;$('#stage>div').innerHTML=svg(d,'pg').replace(/<\/svg>$/,'<g id="ov"></g></svg>');overlay();if(V.edit){$('#un').disabled=!un.length;$('#re').disabled=!re.length}}
+function overlay(){const o=$('#ov'),it=doc().items[sel];if(!o)return;if(!it||!V.edit){o.innerHTML='';return}const[w,h]=box(it),W=w*it.s/2+4,H=h*it.s/2+4;o.setAttribute('transform',`translate(${it.x} ${it.y}) rotate(${it.r})`);
+ o.innerHTML=`<rect x="${-W}" y="${-H}" width="${2*W}" height="${2*H}" fill="none" stroke="#D9412B" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"/><g data-h="1"><circle cx="${W}" cy="${H}" r="24" fill="transparent"/><circle cx="${W}" cy="${H}" r="12" fill="#D9412B"/><path d="M${W-5} ${H-5}l10 10M${W+5} ${H}v5h-5M${W-5} ${H}v-5h5" stroke="#fff" stroke-width="2" fill="none"/></g>`+(it.t==='tx'&&H>20?`<g data-w="1"><rect x="${W-12}" y="-16" width="30" height="32" fill="transparent"/><rect x="${W-4}" y="-13" width="8" height="26" rx="4" fill="#D9412B"/></g>`:'')}
+const btn=(a,i,n,x='')=>`<button class="tb" data-a="${a}" ${x}>${ic(i)}${n}</button>`;
+const INK=['#3B2E26','#D9412B','#F08A24','#F2B632','#4E9E54','#5B8DEF','#F48C9C','#7A4A32','#FFFFFF'];
+const sw=(a,l,c)=>`<div class="sw">${l.map((x,i)=>`<button data-a="${a}" data-v="${x}" aria-label="색 ${i+1}" aria-pressed="${x===c}"><i style="background:${x}"></i></button>`).join('')}</div>`;
+function tools(){const it=doc().items[sel],t=$('#tl');t.className='tools';
+ if(mode==='draw')t.innerHTML=sw('penC',INK,pen.c)+`<div class="g6">${btn('penK','pen','펜',`data-v="pen" aria-pressed="${pen.k==='pen'}"`)}${btn('penK','mark','형광펜',`data-v="mark" aria-pressed="${pen.k==='mark'}"`)}${btn('penK','erase','지우개',`data-v="erase" aria-pressed="${pen.k==='erase'}"`)}<button class="tb" data-a="penW" style="grid-column:span 2" aria-label="굵기 바꾸기"><span style="height:24px;display:grid;place-items:center"><i style="display:block;width:44px;height:${pen.w+1}px;border-radius:9px;background:currentColor"></i></span>굵기</button>${btn('drawEnd','ok','끝내기')}</div>`;
+ else if(it)t.innerHTML=`<div class="g4">${btn('small','minus','작게')}${btn('large','plus','크게')}${btn('rot','rot','돌리기')}${it.t==='tx'?btn('txEdit','edit','고치기'):it.t==='im'?btn('shape','img','모양'):it.t==='st'?btn('flip','flip','뒤집기'):btn('tpNext','tape','무늬')}${btn('lower','backw','뒤로')}${btn('raise','front','앞으로')}${btn('dup','copy','복사')}${btn('delIt','del','지우기')}</div>`;
+ else t.innerHTML=`<div class="g6">${btn('stk','stk','스티커')}${btn('photo','img','사진')}${btn('text','txt','글')}${btn('draw','pen','손글씨')}${btn('tape','tape','테이프')}${btn('paper','paper','속지')}</div>`}
+const snap=()=>{const d=doc();return{items:d.items.map(o=>({...o})),bg:d.bg,paper:d.paper}};
+const mark=()=>{un.push(snap());if(un.length>60)un.shift();re=[]};
+const save=()=>{const d=doc();d.up=Date.now();put('pages',d)};
+const upd=()=>{paint();tools();save()};
+function add(it){mark();const n=doc().items.length%5;doc().items.push({x:180+n*9,y:230+n*9,s:1,r:0,...it});sel=doc().items.length-1;mode='';close();upd()}
+const xf=(f)=>{const it=doc().items[sel];if(!it)return;mark();f(it);upd()};
+const lim=(it,s)=>Math.min(6,Math.max(.25,s));
+
+let P=new Map(),G=null;
+const pt=e=>{const r=$('#stage svg').getBoundingClientRect();return[(e.clientX-r.left)*360/r.width,(e.clientY-r.top)*600/r.height]};
+function eraseAt(x,y){const a=doc().items;for(let i=a.length-1;i>=0;i--){const it=a[i];if(it.t!=='dr')continue;for(let j=0;j<it.p.length;j+=2){const nx=it.p[j+2]??it.p[j],ny=it.p[j+3]??it.p[j+1],dx=nx-it.p[j],dy=ny-it.p[j+1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-it.p[j])*dx+(y-it.p[j+1])*dy)/L));if(Math.hypot(it.p[j]+dx*t-x,it.p[j+1]+dy*t-y)<9+it.w/2){if(!G.m){mark();G.m=1}a.splice(i,1);paint();return}}}}
+$('#view').addEventListener('pointerdown',e=>{if(!V.edit||!e.target.closest('svg.pg'))return;const s=$('#stage');try{s.setPointerCapture(e.pointerId)}catch(_){}const q=pt(e);P.set(e.pointerId,q);const d=doc();
+ if(mode==='draw'){if(P.size>1)return;if(pen.k==='erase'){G={k:'er'};eraseAt(...q);return}G={k:'dr',it:{t:'dr',p:q.map(n=>+n.toFixed(1)),c:pen.c,w:pen.k==='mark'?pen.w*4:pen.w,o:pen.k==='mark'?1:0}};const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=ink(G.it);$('#stage svg').append(g);G.el=g.firstChild;return}
+ if(P.size===2&&d.items[sel]){const[a,b]=[...P.values()],it=d.items[sel];if(!G?.m)mark();G={k:'pi',m:1,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,a:Math.atan2(b[1]-a[1],b[0]-a[0]),cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,o:{...it}};return}
+ if(P.size>1)return;
+ const it=d.items[sel];if(e.target.closest('[data-w]')&&it){G={k:'wd',q,o:{...it},w0:lines(it).w};return}
+ if(e.target.closest('[data-h]')&&it){G={k:'h',o:{...it},d:Math.hypot(q[0]-it.x,q[1]-it.y)||1,a:Math.atan2(q[1]-it.y,q[0]-it.x)};return}
+ const h=e.target.closest('[data-i]'),was=sel;sel=h?+h.dataset.i:-1;if(was!==sel){overlay();tools()}if(h)G={k:'mv',q,o:{...d.items[sel]}}});
+$('#view').addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const q=pt(e);P.set(e.pointerId,q);if(!G)return;const it=doc().items[sel];
+ if(G.k==='dr'){const p=G.it.p,x=+q[0].toFixed(1),y=+q[1].toFixed(1);if(Math.hypot(x-p[p.length-2],y-p[p.length-1])>1.5){p.push(x,y);G.el.setAttribute('d',pathD(p))}return}
+ if(G.k==='er')return eraseAt(...q);if(!it)return;
+ if(!G.m){if(G.k==='mv'&&Math.hypot(q[0]-G.q[0],q[1]-G.q[1])<4)return;mark();G.m=1}
+ if(G.k==='mv'){it.x=Math.max(0,Math.min(360,G.o.x+q[0]-G.q[0]));it.y=Math.max(0,Math.min(600,G.o.y+q[1]-G.q[1]))}
+ if(G.k==='wd'){const t=it.r*Math.PI/180,o=G.o,d=((q[0]-G.q[0])*Math.cos(t)+(q[1]-G.q[1])*Math.sin(t))/it.s;it.wd=Math.max(60,Math.min(340,G.w0+d));const k=(lines(it).w-G.w0)*it.s/2;it.x=o.x+k*Math.cos(t);it.y=o.y+k*Math.sin(t);$(`#stage [data-i="${sel}"]`).innerHTML=inner(it)}
+ let a,k;if(G.k==='h'){k=Math.hypot(q[0]-it.x,q[1]-it.y)/G.d;a=Math.atan2(q[1]-it.y,q[0]-it.x)}
+ if(G.k==='pi'){const[m,n]=[...P.values()];if(!n)return;k=Math.hypot(m[0]-n[0],m[1]-n[1])/G.d;a=Math.atan2(n[1]-m[1],n[0]-m[0]);it.x=Math.max(0,Math.min(360,G.o.x+(m[0]+n[0])/2-G.cx));it.y=Math.max(0,Math.min(600,G.o.y+(m[1]+n[1])/2-G.cy))}
+ if(k){it.s=lim(it,G.o.s*k);let r=G.o.r+(a-G.a)*180/Math.PI;const n=Math.round(r/90)*90;it.r=Math.abs(r-n)<4?n:r}
+ $(`#stage [data-i="${sel}"]`).setAttribute('transform',tf(it));overlay()});
+const end=e=>{if(!P.delete(e.pointerId)||!G)return;if(G.k==='dr'){mark();doc().items.push(G.it);paint();save()}else if(G.m){paint();save()}G=null};
+for(const n of['pointerup','pointercancel'])$('#view').addEventListener(n,end);
+
+/* ---------- 창 ---------- */
+let mineDel=false,tplDel=false,Q=null,sc='장식',tx0={v:'',f:'melody',c:'#3B2E26',st:'',wd:300,z:18},txi=-1;
+const recent=()=>{try{return JSON.parse(pref('recent')||'[]').filter(k=>k[0]==='@'&&stk(k))}catch(e){return[]}};
+const TAB={'장식':'@d00','메모지':'@d17','토끼':'@r00','토끼랑 병아리':'@a04','음식':'@e00','일상':'@h10','수달':'@o00','친구들':'@f00','소품':'@p05','낙서':'@n00'};
+function stickers(){const r=recent();if(sc==='최근'&&!r.length)sc='장식';if(sc!=='내 스티커'||!D.mine.length)mineDel=false;const l=sc==='최근'?r:sc==='내 스티커'?[]:CAT[sc];
+ const x0=$('.tabs')?.scrollLeft||0,old=!!$('.tabs');sheet(sh(sc)+`<div class="tabs">${[...(r.length?['최근']:[]),...Object.keys(CAT),'내 스티커'].map(c=>`<button data-a="stkCat" data-v="${c}" aria-label="${c}" aria-pressed="${c===sc}">${c==='최근'?ic('clock'):c==='내 스티커'?ic('stk'):face(TAB[c])}</button>`).join('')}</div>`+(sc==='내 스티커'?(D.mine.length?`<div style="text-align:right"><button class="txt" data-a="mineEd">${mineDel?'완료':'지우기'}</button></div>`:'<p class="hint" style="padding:24px 0">사진을 넣고 모양에서 배경을 지우면<br>여기에 모여요.</p>'):'')+`<div class="stk" ${sc==='내 스티커'&&!D.mine.length?'style="display:none"':''}>${sc==='내 스티커'?D.mine.map((m,i)=>`<button class="${mineDel?'dl':''}" style="position:relative" data-a="mineAdd" data-v="${m.id}" aria-label="내 스티커 ${i+1}${mineDel?' 지우기':''}"><img src="${m.src}" alt="" style="width:100%;height:100%;object-fit:contain"></button>`).join(''):l.map(k=>`<button data-a="stkAdd" data-v="${k}" aria-label="${sc} 스티커">${face(k)}</button>`).join('')}</div>`,'',1);if(old)$('#sheet').style.animation='none';const T=$('.tabs'),on=T.querySelector('[aria-pressed=true]');T.scrollLeft=Math.max(Math.min(x0,on.offsetLeft-8),on.offsetLeft+60-T.clientWidth)}
+/* 배경 지우기: 폰 안에서만 계산 */
+async function cutS(){const it=doc().items[sel],im=new Image();im.src=it.src;try{await im.decode()}catch(e){return toast('이 사진은 열 수 없어요')}
+ const k=Math.min(1,560/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+ Q={w,h,src:c,px:c.getContext('2d').getImageData(0,0,w,h).data,k:'auto',lv:2,b:true,p:[],i:sel,cur:V.cur};cutDo()}
+function maskAuto(){const{w,h,px}=Q,n=w*h,m=new Uint8Array(n).fill(1),q=new Int32Array(n);let a=0,b=0;const lim=[0,16,30,52][Q.lv]**2*3,step=[0,8,13,20][Q.lv]**2*3;
+ // 가장자리 색 모음(많이 나온 색)과 비슷하고, 이웃과 이어진 곳만 지운다
+ const bins=new Map();const edge=i=>{const j=i*4,key=(px[j]>>4)<<8|(px[j+1]>>4)<<4|px[j+2]>>4,e=bins.get(key)||[0,0,0,0];e[0]++;e[1]+=px[j];e[2]+=px[j+1];e[3]+=px[j+2];bins.set(key,e)};
+ const E=[];for(let x=0;x<w;x++)E.push(x,(h-1)*w+x);for(let y=0;y<h;y++)E.push(y*w,y*w+w-1);E.forEach(edge);
+ const pal=[...bins.values()].filter(e=>e[0]>E.length*.012).map(e=>[e[1]/e[0],e[2]/e[0],e[3]/e[0]]);
+ const near=i=>{const j=i*4;for(const c of pal){const x=px[j]-c[0],y=px[j+1]-c[1],z=px[j+2]-c[2];if(x*x+y*y+z*z<lim)return true}return false},d2=(i,k)=>{i*=4;k*=4;const x=px[i]-px[k],y=px[i+1]-px[k+1],z=px[i+2]-px[k+2];return x*x+y*y+z*z};
+ for(const i of E)if(m[i]&&near(i)){m[i]=0;q[b++]=i}
+ while(a<b){const i=q[a++],x=i%w;for(const k of[x?i-1:-1,x<w-1?i+1:-1,i-w,i+w])if(k>=0&&k<n&&m[k]&&d2(i,k)<step&&near(k)){m[k]=0;q[b++]=k}}
+ return m}
+function cutCanvas(){const{w,h}=Q,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});
+ if(Q.k==='auto'){const m=maskAuto(),im=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let t=0,k=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<w&&Y<h){k++;t+=m[Y*w+X]}}im.data[i*4+3]=m[i]?Math.min(255,255*t/k*1.15):0}g.putImageData(im,0,0)}
+ else{g.beginPath();Q.p.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill()}
+ g.globalCompositeOperation='source-in';g.drawImage(Q.src,0,0);return c}
+function outline(c){const B=Q.b?9:1,o=document.createElement('canvas');o.width=c.width+B*2;o.height=c.height+B*2;const g=o.getContext('2d');
+ if(Q.b){for(let i=0;i<28;i++){const a=i*Math.PI/14;g.drawImage(c,B+Math.cos(a)*7,B+Math.sin(a)*7)}g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.globalCompositeOperation='source-over'}g.drawImage(c,B,B);return o}
+const ready=()=>Q.k==='auto'||Q.p.length>8&&!Q.on;
+function cutDo(){const had=$('#cv'),scr=$('#sheet').scrollTop;sheet(sh('배경 지우기')+`<div class="chips" style="justify-content:center">${[['auto','자동으로'],['hand','직접 오리기']].map(([k,n])=>`<button data-a="cutK" data-v="${k}" aria-pressed="${Q.k===k}" style="${Q.k===k?'':'background:var(--soft)'}">${n}</button>`).join('')}</div><canvas id="cv" width="${Q.w+18}" height="${Q.h+18}"></canvas><p class="hint">${Q.k==='auto'?'배경색이 단순한 사진이 잘 지워져요':Q.p.length?'다시 그리면 새로 오려요':'남길 부분을 손가락으로 빙 둘러 그려 주세요'}</p>${Q.k==='auto'?`<div class="chips" style="justify-content:center;padding-top:0">${[[1,'조금'],[2,'보통'],[3,'많이']].map(([k,n])=>`<button data-a="cutL" data-v="${k}" aria-pressed="${Q.lv===k}" style="${Q.lv===k?'':'background:var(--soft)'}">${n}</button>`).join('')}</div>`:''}<div class="row" style="display:flex;gap:8px"><button class="mid" style="background:var(--soft)" data-a="cutB" aria-pressed="${Q.b}">흰 테두리 ${Q.b?'빼기':'넣기'}</button><button class="big" style="flex:1" data-a="cutOk" ${ready()?'':'disabled'}>스티커 만들기</button></div>`);if(had)$('#sheet').style.animation='none';$('#sheet').scrollTop=scr;cutDraw();cutBind()}
+function cutDraw(){const c=$('#cv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(ready()){const o=outline(cutCanvas()),d=(c.width-o.width)/2;g.drawImage(o,d,d)}else{g.drawImage(Q.src,9,9);if(Q.p.length){g.beginPath();Q.p.forEach((p,i)=>i?g.lineTo(p[0]+9,p[1]+9):g.moveTo(p[0]+9,p[1]+9));for(const[c,w]of[['#fff',7],['#D9412B',3.5]]){g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.stroke()}}}}
+function cutBind(){const c=$('#cv'),at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width-9,(e.clientY-b.top)*c.height/b.height-9].map((v,i)=>Math.max(0,Math.min(i?Q.h:Q.w,v)))};
+ c.onpointerdown=e=>{if(Q.k!=='hand')return;c.setPointerCapture(e.pointerId);Q.on=1;Q.p=[at(e)];cutDraw()};c.onpointermove=e=>{if(!Q.on)return;Q.p.push(at(e));cutDraw()};c.onpointerup=c.onpointercancel=()=>{if(!Q.on)return;Q.on=0;if(Q.p.length<9)Q.p=[];cutDo()}}
+function cutOk(){if(!ready()||V.cur!==Q.cur)return;const o=outline(cutCanvas()),w=o.width,h=o.height,d=o.getContext('2d').getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1,n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>20){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(n<w*h*.01)return toast('남은 부분이 거의 없어요. 조금으로 바꾸거나 직접 오려 주세요');
+ const c=document.createElement('canvas');c.width=x1-x0+1;c.height=y1-y0+1;c.getContext('2d').drawImage(o,-x0,-y0);const src=c.toDataURL('image/webp',.88),z=170/Math.max(c.width,c.height),m={id:uid(),at:Date.now(),src,w:Math.round(c.width*z),h:Math.round(c.height*z)};
+ D.mine.unshift(m);put('mine',m);sel=Q.i;Q=null;close();xf(it=>Object.assign(it,{src,w:m.w,h:m.h,f:0,cut:1}));toast('내 스티커에도 담았어요')}
+const chip=(a,o,c)=>`<div class="chips" style="padding-bottom:6px">${Object.entries(o).map(([k,n])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${k==c}" style="${k==c?'':'background:var(--soft)'}">${n}</button>`).join('')}</div>`;
+function textS(){sheet(sh(txi<0?'글 쓰기':'글 고치기')+`<textarea id="tv" class="in" maxlength="1000" placeholder="오늘은 어떤 하루였어요?" style="font-family:${esc(FONT[tx0.f][1])},sans-serif;font-size:1.4rem">${esc(tx0.v)}</textarea><div class="chips" style="padding:12px 0 4px">${Object.keys(FONT).map(f=>`<button data-a="txF" data-v="${f}" aria-pressed="${f===tx0.f}" style="font-family:${esc(FONT[f][1])},sans-serif;${f===tx0.f?'':'background:var(--soft)'}">${FONT[f][0]}</button>`).join('')}</div>${sw('txC',INK,tx0.c)}${chip('txS',{'':'기본',label:'라벨',out:'흰 테두리',hl:'형광펜'},tx0.st)}${chip('txW',{150:'좁은 칸',225:'보통 칸',300:'넓은 칸'},tx0.wd)}<button class="big full" data-a="txOk">${txi<0?'넣기':'바꾸기'}</button>`)}
+function paperS(){const d=doc();sheet(sh('속지')+`<div class="pp">${Object.entries(PAPER).map(([k,n])=>`<button data-a="pp" data-v="${k}" aria-pressed="${d.paper===k}">${svg({...d,items:[],paper:k})}${n}</button>`).join('')}</div><b class="lb">색</b>${sw('bg',PBG,d.bg)}<div class="sh" style="margin:8px 0 0"><b>내 틀</b>${D.tpl.length?`<button class="txt" data-a="tplEd">${tplDel?'완료':'지우기'}</button>`:''}</div><div class="strip" style="padding:4px 0 8px"><button class="th tplb" data-a="tplSave">${ic('plus')}지금 꾸민 걸<br>틀로 저장</button>${D.tpl.map((t,i)=>`<button class="th tp ${tplDel?'dl':''}" data-a="tplUse" data-v="${t.id}" aria-label="내 틀 ${i+1}${tplDel?' 지우기':''}">${svg({...t,date:d.date})}</button>`).join('')}</div>`,'',1)}
+function tapeS(){sheet(sh('테이프·구분선')+`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${pic('d',10,14).map((k,i)=>`<button data-a="stkAdd" data-v="${k}" aria-label="테이프 ${i+1}" style="background:var(--soft);border-radius:14px;padding:12px 10px;min-height:60px"><img src="${U[k.slice(1)]}" alt="" style="width:100%;display:block"></button>`).join('')}${TP.map((_,i)=>i<8?'':`<button data-a="tpAdd" data-v="${i}" aria-label="구분선 ${i-7}" style="background:var(--soft);border-radius:14px;padding:14px 10px"><svg viewBox="-78 -15 156 30">${tape(i)}</svg></button>`).join('')}</div>`,'',1)}
+const menu=(t,l)=>sheet(sh(t)+`<div class="menu">${l.map(([a,i,n,v=''])=>`<button data-a="${a}" data-v="${v}">${ic(i)}${n}</button>`).join('')}</div>`);
+const dateS=(t,a,v)=>sheet(sh(t)+`<label class="lb" for="dd">날짜</label><input id="dd" class="in" type="date" value="${v}"><button class="big full" data-a="${a}">${a==='dateOk'?'바꾸기':'쓰기'}</button>`);
+const theme=()=>['light','dark','auto'].includes(pref('look'))?pref('look'):'light';
+function look(){const l=theme(),d=l==='dark'||l==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches,s=pref('size');Object.assign(document.documentElement.dataset,{look:d?'dark':'light',theme:d?'dark':'light',size:['s','m','l'].includes(s)?s:'s'})}
+window.APP_VIEW={sizes:[['s','보통'],['m','크게'],['l','아주 크게']],get:()=>({theme:theme(),size:pref('size')||'s'}),set(k,v){pref(k==='theme'?'look':'size',v);look();if(!V.edit)render()}};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',look);
+
+/* ---------- 이미지로 저장 ---------- */
+const NB=()=>window.Bridge&&Bridge.isApp?.()?Bridge:null;
+const loadIm=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
+const svgIm=m=>loadIm('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1800" viewBox="0 0 360 600">${m}</svg>`));
+async function drawPage(d){const c=document.createElement('canvas');c.width=1080;c.height=1800;const g=c.getContext('2d');g.scale(3,3);g.drawImage(await svgIm(paper(d)),0,0,360,600);g.lineCap=g.lineJoin='round';
+ const put1=async(src,x,y,w,h)=>{const i=await loadIm(src),k=Math.min(w/i.naturalWidth,h/i.naturalHeight),W=i.naturalWidth*k,H=i.naturalHeight*k;g.drawImage(i,x+(w-W)/2,y+(h-H)/2,W,H)};
+ for(const it of d.items){g.save();
+  if(it.t==='dr'){g.globalAlpha=it.o?.4:1;g.strokeStyle=it.c;g.lineWidth=it.w;g.stroke(new Path2D(pathD(it.p)));g.restore();continue}
+  g.translate(it.x,it.y);g.rotate(it.r*Math.PI/180);g.scale(it.s,it.s);
+  if(it.t==='st'){g.scale(it.fx?-.9:.9,.9);if(it.k[0]==='@'){const u=U[it.k.slice(1)];if(u)await put1(u,-50,-50,100,100)}else g.drawImage(await svgIm(`<svg x="0" y="0" width="360" height="600" viewBox="0 0 100 166.67" preserveAspectRatio="xMidYMin">${ST(it.k)}</svg>`),-50,-50,100,166.67)}
+  else if(it.t==='tp')g.drawImage(await svgIm(`<g transform="translate(180 300) scale(2.2)">${tape(it.k)}</g>`),-180/2.2,-300/2.2,360/2.2,600/2.2);
+  else if(it.t==='im'){const x=-it.w/2,y=-it.h/2-(it.f==1?11:0);if(it.f==1){g.fillStyle='#fff';g.strokeStyle='#D5DCE4';g.lineWidth=1;g.beginPath();g.rect(x-8,y-8,it.w+16,it.h+38);g.fill();g.stroke()}
+   if(it.f>1){g.beginPath();if(it.f==2){const q=16;g.moveTo(x+q,y);g.arcTo(x+it.w,y,x+it.w,y+it.h,q);g.arcTo(x+it.w,y+it.h,x,y+it.h,q);g.arcTo(x,y+it.h,x,y,q);g.arcTo(x,y,x+it.w,y,q);g.closePath()}else g.arc(x+it.w/2,y+it.h/2,Math.min(it.w,it.h)/2,0,7);g.clip()}
+   g.drawImage(await loadIm(it.src),x,y,it.w,it.h)}
+  else{const m=lines(it),h=m.l.length*m.h,x=-m.w/2,L=it.st==='label',[bw,bh]=box(it),X=bw/2,Y=bh/2,F1=`${FONT[it.f][2]} ${m.z}px ${FONT[it.f][1]},"Noto Sans KR",sans-serif`,ty=i=>-h/2+i*m.h+m.z*1.08;await document.fonts.load(F1,it.v).catch(()=>{});g.font=F1;
+   if(L){g.globalAlpha=.92;g.fillStyle=it.c;g.beginPath();g.moveTo(-X+2,-Y+3);g.lineTo(X-1,-Y);g.lineTo(X-3,Y-1);g.lineTo(-X,Y);g.fill();g.globalAlpha=1}
+   if(it.st==='hl'){g.globalAlpha=.8;g.fillStyle='#FFE27A';m.l.forEach((t,i)=>{if(t.trim())g.fillRect(x-3,-h/2+i*m.h+m.z*.72,g.measureText(t.trimEnd()).width+6,m.z*.55)});g.globalAlpha=1}
+   if(it.st==='out'){g.strokeStyle='#C9D3DF';g.lineWidth=m.z*.32+2.4;m.l.forEach((t,i)=>g.strokeText(t,x,ty(i)+1));g.strokeStyle='#fff';g.lineWidth=m.z*.32;m.l.forEach((t,i)=>g.strokeText(t,x,ty(i)))}
+   g.fillStyle=L?(light(it.c)?'#3B2E26':'#fff'):it.c;m.l.forEach((t,i)=>g.fillText(t,x,ty(i)))}
+  g.restore()}
+ return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),'image/png'))}
+// 폰 앱: 조각으로 나눠 네이티브에 보내고, 웹페이지: 공유 창이나 내려받기
+let sending=false;
+async function sendNative(blob){const n=NB();if(!n.fileStart())return false;const S=3*(1<<18);for(let p=0;p<blob.size;p+=S){const b=new Uint8Array(await blob.slice(p,p+S).arrayBuffer());let t='';for(let i=0;i<b.length;i+=8190)t+=btoa(String.fromCharCode.apply(null,b.subarray(i,i+8190)));if(!n.fileWrite(t)){n.fileAbort();return false}}return true}
+const iosLike=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+async function sendWeb(blob,name){if(iosLike()&&navigator.canShare){const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return 1}catch(e){if(e.name==='AbortError')return 0}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return 1}
+async function exportPage(d){if(sending)return;sending=true;toast('이미지를 만드는 중이에요…');try{const b=await drawPage(d),name='tori-'+d.date+'.png';if(NB()){if(await sendNative(b))NB().imageSave(name);else toast('이미지를 저장하지 못했어요. 다시 해 주세요')}else if(await sendWeb(b,name))toast('이미지를 저장했어요')}catch(e){toast('이미지를 만들지 못했어요. 다시 해 주세요')}sending=false}
+window.onFileSaved=(kind,r)=>toast(r>0?(kind==='image'?'갤러리에 이미지를 저장했어요':'백업 파일을 저장했어요'):r===0?'저장을 취소했어요':'저장하지 못했어요. 저장 공간을 확인해 주세요');
+
+/* ---------- 백업: 비밀번호로 잠근 파일 (AES-GCM, PBKDF2 60만 번) ---------- */
+const MAGIC='TORIBAK1',BAK_MAX=200*1048576,te=new TextEncoder(),mb=n=>(n/1048576).toFixed(1)+'MB';let bakFile=null;
+const keyOf=async(pw,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function seal(pw,data){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await keyOf(pw,salt);return new Blob([te.encode(MAGIC),salt,iv,await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(MAGIC)},k,te.encode(JSON.stringify(data)))],{type:'application/octet-stream'})}
+async function unseal(pw,buf){const b=new Uint8Array(buf),k=await keyOf(pw,b.slice(8,24));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(24,36),additionalData:te.encode(MAGIC)},k,b.subarray(36))))}
+// 불러온 값은 정해진 모양만 받아요
+const num=(v,a,b)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):null,okId=v=>typeof v==='string'&&/^[a-z0-9]{6,24}$/.test(v),okC=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v),okSrc=v=>typeof v==='string'&&v.length<8e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v),okD=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&ds(pd(v))===v;
+function cleanItem(o){if(!o||typeof o!=='object')return null;
+ if(o.t==='dr'){if(!Array.isArray(o.p)||o.p.length<2||o.p.length>40000||!okC(o.c))return null;const p=o.p.map(v=>num(v,-400,1000));if(p.includes(null))return null;if(p.length%2)p.pop();return{t:'dr',p,c:o.c,w:num(o.w,1,60)??4,o:o.o?1:0}}
+ const x=num(o.x,0,360),y=num(o.y,0,600),s=num(o.s,.25,6),r=num(o.r,-1e5,1e5);if([x,y,s,r].includes(null))return null;const b={x,y,s,r};
+ if(o.t==='st')return typeof o.k==='string'&&stk(o.k)?{t:'st',k:o.k,...b,...(o.fx?{fx:true}:{})}:null;
+ if(o.t==='tp')return Number.isInteger(o.k)&&o.k>=0&&o.k<TP.length?{t:'tp',k:o.k,...b}:null;
+ if(o.t==='im'){const w=num(o.w,8,400),h=num(o.h,8,400);return okSrc(o.src)&&w&&h?{t:'im',src:o.src,w,h,f:[0,1,2,3].includes(+o.f)?+o.f:0,...(o.cut?{cut:1}:{}),...b}:null}
+ if(o.t==='tx')return typeof o.v==='string'&&o.v.length<=2000&&Object.hasOwn(FONT,o.f)&&okC(o.c)?{t:'tx',v:o.v,f:o.f,c:o.c,z:num(o.z,8,80)??18,wd:num(o.wd,60,340)??300,st:['label','out','hl'].includes(o.st)?o.st:'',...b}:null;
+ return null}
+const cleanItems=a=>Array.isArray(a)?a.slice(0,2000).map(cleanItem).filter(Boolean):[];
+const cleanDoc=p=>p&&okId(p.id)&&Object.hasOwn(PAPER,p.paper)&&okC(p.bg)?{id:p.id,at:num(p.at,0,9e15)??0,paper:p.paper,bg:p.bg,items:cleanItems(p.items)}:null;
+const cleanPage=p=>{const d=cleanDoc(p);return d&&okD(p.date)?{...d,date:p.date,up:num(p.up,0,9e15)??0,v:2}:null};
+const cleanMine=m=>m&&okId(m.id)&&okSrc(m.src)&&num(m.w,8,400)&&num(m.h,8,400)?{id:m.id,at:num(m.at,0,9e15)??0,src:m.src,w:num(m.w,8,400),h:num(m.h,8,400)}:null;
+const pwBox=(id,n)=>`<label class="lb" for="${id}">${n}</label><input id="${id}" class="in" type="password" maxlength="100" autocomplete="off">`;
+function bakS(){if(demo)return toast('예시를 닫은 뒤에 백업해 주세요');if(!D.pages.length&&!D.mine.length&&!D.tpl.length)return toast('아직 백업할 일기가 없어요');sheet(sh('백업 저장')+`<p style="color:var(--sub)">일기 ${D.pages.length}장과 내 스티커, 틀을 파일 하나로 저장해요. 비밀번호를 잊으면 열 수 없으니 꼭 기억해 주세요.</p>${pwBox('p1','비밀번호 (8자 이상)')}${pwBox('p2','비밀번호 한 번 더')}<p class="hint" id="pe" role="alert"></p><button class="big full" data-a="bakGo">저장</button>`)}
+const pErr=m=>{const e=$('#pe');if(e)e.textContent=m};
+async function bakGo(){const p=$('#p1').value;if(p.length<8)return pErr('비밀번호는 8자 이상으로 정해 주세요');if(p!==$('#p2').value)return pErr('두 비밀번호가 달라요');if(sending)return;sending=true;pErr('잠그는 중이에요…');try{const b=await seal(p,{v:1,pages:D.pages,mine:D.mine,tpl:D.tpl});if(b.size>BAK_MAX){pErr(`백업 파일이 너무 커요 (${mb(b.size)}). ${mb(BAK_MAX)}까지 저장할 수 있어요`)}else{close();const n='tori-'+today()+'.tori';if(NB()){if(await sendNative(b))NB().backupSave(n);else toast('백업을 저장하지 못했어요. 저장 공간을 확인해 주세요')}else if(await sendWeb(b,n))toast('백업 파일을 저장했어요')}}catch(e){pErr('백업을 만들지 못했어요. 다시 해 주세요')}sending=false}
+$('#bak').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>BAK_MAX)return toast(`백업 파일이 너무 커요 (${mb(f.size)}). ${mb(BAK_MAX)}까지 불러올 수 있어요`);let b;try{b=await f.arrayBuffer()}catch(_){return toast('파일을 읽지 못했어요. 다시 골라 주세요')}if(b.byteLength<60||new TextDecoder().decode(b.slice(0,8))!==MAGIC)return toast('토리 백업 파일이 아니에요');bakFile=b;sheet(sh('백업 불러오기')+`<p style="color:var(--sub)">지금 일기는 그대로 두고 백업 속 일기를 더해요. 같은 일기는 나중에 고친 것을 남겨요.</p>${pwBox('p1','비밀번호')}<p class="hint" id="pe" role="alert"></p><button class="big full" data-a="resGo">불러오기</button>`)};
+async function resGo(){if(sending||!bakFile)return;sending=true;pErr('여는 중이에요…');let j;try{j=await unseal($('#p1').value,bakFile)}catch(e){sending=false;return pErr('비밀번호가 다르거나 파일이 망가졌어요')}
+ const took={pages:0,mine:0,tpl:0};let bad=0;for(const[k,fn]of[['pages',cleanPage],['mine',cleanMine],['tpl',cleanDoc]])for(const o of Array.isArray(j?.[k])?j[k].slice(0,20000):[]){const n=fn(o);if(!n){bad++;continue}const i=D[k].findIndex(x=>x.id===n.id);if(i>=0){if(k!=='pages'||(D[k][i].up||0)>=(n.up||0))continue;D[k][i]=n}else D[k].push(n);put(k,n);took[k]++}
+ for(const k of['mine','tpl'])D[k].sort((a,b)=>b.at-a.at);bakFile=null;sending=false;close();render();const t=took.pages+took.mine+took.tpl;toast(t?`일기 ${took.pages}장을 불러왔어요`+(bad?` (열 수 없는 항목 ${bad}개는 뺐어요)`:''):bad?'불러올 수 있는 일기가 없어요':'이미 모두 있는 일기예요')}
+APP_INFO.backup={save:bakS,open(){if(demo)return toast('예시를 닫은 뒤에 불러와 주세요');$('#bak').click()}};
+
+/* ---------- 동작 ---------- */
+function openPage(id,edit){V={cur:id,edit:!!edit};const d=pd(doc().date);month=new Date(d.getFullYear(),d.getMonth(),1);sel=-1;mode='';un=[];re=[];render()}
+function newPage(date){const last=sorted().at(-1),p={id:uid(),date,at:Date.now(),paper:last?.v?last.paper:'plain',bg:last?.v?last.bg:'#FFFFFF',v:2,items:[]};D.pages.push(p);put('pages',p);openPage(p.id,1)}
+function leave(){const d=doc();if(d&&!d.items.length&&!un.length){D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id)}V={cur:null,edit:false};render()}
+const A={
+ bakGo,resGo,close,back:leave,write(){A.day(today())},page(v){openPage(v)},
+ go(v){v&&openPage(v)},edit(){openPage(V.cur,1)},
+ done(){const d=doc();if(!d.items.length&&!un.length)return leave();openPage(V.cur)},
+ pageMenu(){menu(fd(doc().date),[['more1','plus','이 날짜에 한 장 더'],['chDate','cal','날짜 바꾸기'],['tplSave','paper','틀로 저장'],['saveImg','img','이미지로 저장'],['delPage','del','일기 지우기']])},
+ saveImg(){const d=doc();close();exportPage(d)},
+ more1(){const d=doc();close();newPage(d.date)},chDate(){dateS('날짜 바꾸기','dateOk',doc().date)},dateOk(){const v=$('#dd').value;if(!v)return;doc().date=v;save();close();render()},
+ delPage(){const d=doc();close();D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id);leave();toast('일기를 지웠어요',()=>{D.pages.push(d);put('pages',d);render()})},
+ mon(v){month=new Date(month.getFullYear(),month.getMonth()+ +v,1);render()},monNow(){month=new Date();render()},
+ day(v){const a=D.pages.filter(p=>p.date===v);if(!a.length)return newPage(v);if(a.length===1)return openPage(a[0].id);sheet(sh(fd(v))+`<div class="pages">${a.map(x=>`<button class="th" data-a="dayPage" data-v="${x.id}">${svg(x)}</button>`).join('')}</div>`)},
+ dayPage(v){close();openPage(v)},
+ undo(){if(!un.length)return;re.push(snap());Object.assign(doc(),un.pop());sel=-1;upd()},redo(){if(!re.length)return;un.push(snap());Object.assign(doc(),re.pop());sel=-1;upd()},
+ stk(){sc=recent().length?'최근':'장식';stickers()},stkCat(v){sc=v;stickers()},stkAdd(v){pref('recent',JSON.stringify([v,...recent().filter(k=>k!==v)].slice(0,16)));add({t:'st',k:v,...(/^@d1[0-4]/.test(v)?{s:1.7,y:100,r:-3}:/^@d1[5-9]|^@g1[89]|^메모/.test(v)?{s:2.2}:{s:1.35})})},
+ photo(){$('#file').click()},
+ text(){txi=-1;tx0={...tx0,v:'',z:18,wd:300};textS()},txEdit(){const it=doc().items[sel];txi=sel;tx0={v:it.v,f:it.f,c:it.c,st:it.st||'',wd:it.wd||300,z:it.z||24};textS()},
+ txF(v){tx0.v=$('#tv').value;tx0.f=v;textS()},txS(v){tx0.v=$('#tv').value;tx0.st=v;if(txi<0)tx0.z=v==='label'||v==='out'?28:18;textS()},txW(v){tx0.v=$('#tv').value;tx0.wd=+v;textS()},txC(v){tx0.v=$('#tv').value;tx0.c=v;textS()},
+ txOk(){const v=$('#tv').value.replace(/\s+$/,'');if(!v.trim())return toast('글을 써 주세요');tx0.v=v;if(txi>=0){sel=txi;close();xf(it=>Object.assign(it,tx0))}else add({t:'tx',...tx0,x:180})},
+ draw(){sel=-1;mode='draw';overlay();tools()},drawEnd(){mode='';tools()},penC(v){pen.c=v;if(pen.k==='erase')pen.k='pen';tools()},penK(v){pen.k=v;tools()},penW(){pen.w={2:4,4:8,8:2}[pen.w];tools()},
+ tape:tapeS,tpAdd(v){add({t:'tp',k:+v,y:90,r:-4})},tpNext(){xf(it=>it.k=it.k<8||it.k===TP.length-1?8:it.k+1)},
+ paper(){tplDel=false;paperS()},pp(v){mark();doc().paper=v;upd();paperS()},bg(v){mark();doc().bg=v;upd();paperS()},
+ small(){xf(it=>it.s=lim(it,it.s/1.15))},large(){xf(it=>it.s=lim(it,it.s*1.15))},rot(){xf(it=>it.r=(it.r+15)%360)},flip(){xf(it=>it.fx=!it.fx)},shape(){const it=doc().items[sel];sheet(sh('사진 모양')+`<div class="menu">${it.cut?'':[[1,'폴라로이드'],[0,'네모'],[2,'둥근 네모'],[3,'동그라미']].map(([v,n])=>`<button data-a="shapeOk" data-v="${v}">${ic((+it.f||0)===v?'ok':'img')}${n}</button>`).join('')}<button data-a="cutS">${ic('stk')}배경 지우고 스티커로</button></div>`,'',1)},shapeOk(v){close();xf(it=>it.f=+v)},cutS,cutK(v){Q.k=v;cutDo()},cutL(v){Q.lv=+v;cutDo()},cutB(){Q.b=!Q.b;cutDo()},cutOk,
+ mineAdd(v){const m=D.mine.find(x=>x.id===v);if(!m)return;if(mineDel){D.mine=D.mine.filter(x=>x!==m);rm('mine',v);stickers();return toast('스티커를 지웠어요',()=>{D.mine.unshift(m);put('mine',m)})}add({t:'im',src:m.src,w:m.w,h:m.h,f:0,cut:1})},mineEd(){mineDel=!mineDel;stickers()},
+ tplSave(){const d=doc();if(!d.items.length)return toast('먼저 꾸민 다음 틀로 저장해 주세요');const t={id:uid(),at:Date.now(),paper:d.paper,bg:d.bg,items:d.items.map(o=>({...o}))};D.tpl.unshift(t);put('tpl',t);if(V.edit)paperS();else close();toast('내 틀에 저장했어요')},
+ tplUse(v){const t=D.tpl.find(x=>x.id===v);if(!t)return;if(tplDel){D.tpl=D.tpl.filter(x=>x!==t);rm('tpl',v);if(!D.tpl.length)tplDel=false;paperS();return toast('틀을 지웠어요',()=>{D.tpl.unshift(t);put('tpl',t);if(!$('#dim').hidden)paperS()})}mark();const d=doc();d.paper=t.paper;d.bg=t.bg;d.items.push(...t.items.map(o=>({...o})));sel=-1;close();upd();toast('틀을 넣었어요. 글과 사진을 바꿔 보세요')},tplEd(){tplDel=!tplDel;paperS()},
+ lower(){const a=doc().items;if(sel<1)return toast('맨 뒤에 있어요');mark();[a[sel-1],a[sel]]=[a[sel],a[sel-1]];sel--;upd()},raise(){const a=doc().items;if(sel>=a.length-1)return toast('맨 앞에 있어요');mark();[a[sel+1],a[sel]]=[a[sel],a[sel+1]];sel++;upd()},
+ dup(){const it=doc().items[sel];add({...it,x:Math.min(350,it.x+18),y:Math.min(510,it.y+18)})},delIt(){mark();doc().items.splice(sel,1);sel=-1;upd()},
+ demoOn(){keep=D;demo=true;D=sample();V={cur:null,edit:false};month=new Date();render();$('#view').scrollTop=0},demoOff(){D=keep;demo=false;V={cur:null,edit:false};close();render()}};
+let keep;
+document.addEventListener('click',e=>{if(e.target.id==='dim')return close();const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});
+window.onBackKey=()=>{if(window.AppInfo&&AppInfo.isOpen()){AppInfo.close();return true}if(!$('#dim').hidden){close();return true}if(V.cur){if(mode==='draw'){A.drawEnd();return true}A[V.edit?'done':'back']();return true}if(demo){A.demoOff();return true}return false};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dim').hidden)close();else if(V.cur)A[V.edit?'done':'back']()});
+$('#file').onchange=async e=>{const l=[...e.target.files].slice(0,10);e.target.value='';let bad=0;const now=V.cur;
+ for(const f of l){const u=URL.createObjectURL(f),im=new Image();im.src=u;try{await im.decode();if(V.cur!==now||!V.edit)break;const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const z=190/Math.max(c.width,c.height);add({t:'im',src:c.toDataURL('image/jpeg',.82),w:Math.round(c.width*z),h:Math.round(c.height*z),f:1})}catch(_){bad++}URL.revokeObjectURL(u)}
+ if(bad)toast('열 수 없는 사진이 있어요. 다른 사진을 골라 주세요')};
+
+/* ---------- 예시 (따로 둘러보기, 저장 안 됨) ---------- */
+function sample(){const st=(k,x,y,s=1,r=0)=>({t:'st',k,x,y,s,r}),tx=(v,x,y,s=1,c='#3B2E26',f='gaegu')=>({t:'tx',v,f,c,x,y,s,r:0}),tp=(k,x,y,r=0,s=1)=>({t:'tp',k,x,y,s,r});
+ const n=new Date(),day=o=>o<0?ds(new Date(n.getFullYear()-1,n.getMonth(),n.getDate())):ds(new Date(n.getFullYear(),n.getMonth(),n.getDate()-o));
+ const big=(v,x,y,c,st,z=30,f='gaegu')=>({t:'tx',v,f,c,x,y,s:1,r:0,z,wd:300,st}),bd=(v,x,y,wd,c='#26262B')=>({t:'tx',v,f:'melody',c,x,y,s:1,r:0,z:17,wd,st:''});
+ const pg=(b,o,paper,bg,items)=>({id:uid(),date:day(o),at:o,v:2,paper,bg,items:items.map(i=>({...i,y:i.y+(b?28:14)}))});
+ return{mine:[],tpl:[],
+ pages:[pg('a',0,'plain','#FFFFFF',[st('@d05',44,60,.5,-12),big('비 오는 날',116,76,'#8DBE9B','label'),big('의 기록',236,78,'#26262B','out',28),st('@d00',318,56,.36),st('@d03',352,104,.42),st('@d01',22,116,.32),
+ bd('“느리게 가도 괜찮아, 방향만 맞으면.”',180,128,300,'#E8662B'),
+ bd('아침부터 비가 와서 하루 종일 집에 있었다. 미뤄 둔 책을 드디어 다 읽었는데, 마지막 장을 덮고 나니 괜히 마음이 몽글몽글했다.',176,186,300),st('@o06',66,284,1.15,-6),st('@d01',126,236,.3),
+ bd('코코아를 두 잔이나 마셨다. 창밖으로 우산 쓴 사람들을 구경하는 것도 꽤 재미있었다. 이런 날도 가끔은 필요한 것 같다.',236,290,210),
+ {t:'tp',k:8,x:180,y:362,s:1.9,r:0},big('내일은 꼭 산책하기!',130,400,'#26262B','hl',22,'gaegu'),bd('날이 개면 강가까지 걸어가 보기.',128,434,200),st('@n07',292,430,1.05,4),st('@d04',318,372,.4),st('@d05',36,488,.34)]),
+ pg('a',2,'line','#FFF8E3',[st('@o02',250,350,1.7),tx('늦잠 잔 날.\n알람을 세 번이나 껐다',160,125),st('@d07',80,330,.9)]),pg('a',5,'grid','#E3F1FA',[st('@f04',180,240,2),tx('골목에서 만난 고양이',180,390),st('@d11',180,85,1.7,2)]),
+ pg('b',1,'draw','#FFFFFF',[st('@p02',110,180,1.5,-8),st('@p01',240,170,1.4,6),tx('크루아상이 순식간에 사라짐',180,350,.95)]),pg('b',6,'dot','#FDE9E7',[st('@p03',180,220,2),st('@o12',90,390,1),tx('딸기 케이크는 옳다',210,340)]),
+ pg('c',3,'plain','#E9F3E2',[st('@d02',280,110,1.2),st('@p11',70,400,.9),st('@p10',160,420,1.1),st('@d06',250,350,.9,14),st('@o01',150,250,1.7),tx('공원 소풍',110,110,1.4,'#4E9E54')]),
+ ...[[4,'@f10','갓 구운 빵 냄새','#FFF8E3'],[-1,'@d06','겨울인데 나비를 본 꿈','#E9F3E2'],[7,'@o13','짧은 여행 출발','#E3F1FA'],[8,'@n07','우산을 또 잃어버렸다','#FDE9E7'],[10,'@p00','새로 생긴 카페','#EFE9DD'],[11,'@f05','산책길에 만난 강아지','#E9F3E2'],[12,'@o16','처음 해 본 요리','#FFFFFF'],[14,'@o18','깜짝 선물 받은 날','#FDE9E7'],[15,'@f19','오래된 편지','#FFF8E3'],[17,'@n09','왠지 다 잘 풀리는 날','#E3F1FA'],[19,'@d05','고마운 하루','#FFFFFF'],[20,'@o09','하루 종일 같은 노래','#EFE9DD']].map(a=>pg('',a[0]<0?-1:a[0],'line',a[3],[tx(a[2],180,110,1.1),st(a[1],180,280,2),st('@d00',300,170,.4),st('@d01',62,400,.4)]))]}}
+
+/* ---------- 시작 ---------- */
+look();
+const start=async()=>{D={pages:await all('pages'),mine:await all('mine'),tpl:await all('tpl')};for(const k of['mine','tpl'])D[k].sort((a,b)=>b.at-a.at);render();Promise.allSettled(Object.values(FONT).map(f=>document.fonts?.load(`${f[2]} 24px ${f[1]}`,'가나다'))).then(()=>{LC.clear();if($('#dim').hidden&&!G&&!V.edit)render()})};
+start();window.AppInfo&&AppInfo.init();
+
+}
