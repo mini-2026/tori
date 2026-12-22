@@ -20,7 +20,9 @@ with sync_playwright() as p:
         g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
         if init: g.add_init_script(init)
         g.goto(B); g.wait_for_timeout(500); return g
-    def a(g,n,v=None): g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v else '')+':visible').first.click(timeout=4000)
+    def a(g,n,v=None):
+        if n not in('tyOk','tyNl','back') and g.locator('[data-a=tyOk]').count(): g.locator('[data-a=tyOk]').click()
+        g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v else '')+':visible').first.click(timeout=4000)
     def wt(g,sel,t):
         for _ in range(200):
             if g.locator(sel).count() and t in (g.locator(sel).first.text_content() or ''): return True
@@ -65,6 +67,14 @@ with sync_playwright() as p:
     ck('상태 표시줄 색',m.evaluate('__n.bar')=='#F1F0EDtrue')
     bk=lambda:m.evaluate('window.onBackKey()'); a(m,'edit'); a(m,'stk'); r=[bk(),m.locator('#dim').is_hidden(),bk(),m.locator('[data-a=edit]').count()==1,bk(),m.locator('.cal').count()==1]; m.click('#ver'); r+=[bk(),m.locator('.ai-sheet').count()==0,bk()==False]; ck(f'뒤로 가기 차례 {r}',all(r))
     m.click('#ver'); m.get_by_text('백업 파일로 저장').click(); m.fill('#p1','abcdefgh'); m.fill('#p2','abcdefgh'); a(m,'bakGo'); toast(m,'취소'); ck('폰 앱 백업 저장',m.evaluate('__n.s[1]').startswith('tori-'))
+    # 바로 쓰기
+    y=page(); a(y,'write'); ck('새 일기는 바로 글쓰기',y.evaluate("document.activeElement.id")=='ty'); y.keyboard.type('오늘은 눈이 왔다'); a(y,'tyNl'); ck('줄 바꿈 뒤에도 계속 쓰기',y.evaluate("document.activeElement.id")=='ty'); y.keyboard.type('따뜻한 코코아'); y.keyboard.press('Shift+Enter'); y.keyboard.type('셋째 줄'); y.screenshot(path='/tmp/x_ty.png'); y.keyboard.press('Enter'); y.wait_for_timeout(150)
+    ck('엔터로 끝내고 바로 옮기기·크기',y.locator('#ty').count()==0 and y.locator('#ov [data-h]').count()==1 and y.locator('#stage [data-i] tspan').count()==3 and y.locator('[data-a=large]').is_visible()); y.screenshot(path='/tmp/x_ty2.png')
+    t0=y.locator('[data-i="0"]').get_attribute('transform'); bb=y.locator('[data-i="0"]').bounding_box(); y.mouse.move(bb['x']+30,bb['y']+20); y.mouse.down(); y.mouse.move(bb['x']+80,bb['y']+90,steps=4); y.mouse.up(); t1=y.locator('[data-i="0"]').get_attribute('transform'); hb=y.locator('#ov circle').nth(1).bounding_box(); y.mouse.move(hb['x']+9,hb['y']+9); y.mouse.down(); y.mouse.move(hb['x']+50,hb['y']+40,steps=4); y.mouse.up(); t2=y.locator('[data-i="0"]').get_attribute('transform'); ck('옮기고 키우기',len({t0,t1,t2})==3)
+    y.mouse.click(380,560); a(y,'stk'); a(y,'stkCat','장식'); a(y,'stkAdd','@d00'); ck('그다음 스티커 넣기',y.locator('#stage [data-i]').count()==2); a(y,'done'); a(y,'back')
+    y.locator('.day').nth(3).click(); y.keyboard.type('쓰다가 꺼짐'); y.wait_for_timeout(600); y.reload(); y.wait_for_timeout(500); ck('쓰던 글이 저장됨',y.locator('.strip .th').count()==2)
+    y.locator('.day').nth(8).click(); a(y,'back'); ck('아무것도 안 쓰면 남지 않음',y.locator('.strip .th').count()==2); y.locator('.day').nth(8).click(); y.keyboard.type('ab'); y.keyboard.press('Backspace'); y.keyboard.press('Backspace'); y.keyboard.press('Enter'); y.wait_for_timeout(100); a(y,'done'); ck('썼다 지워도 남지 않음',y.locator('.strip .th').count()==2)
+    y.locator('.day').nth(9).click(); y.keyboard.type('종이 누르기'); y.mouse.click(200,600); y.wait_for_timeout(150); ck('종이를 누르면 끝내기',y.locator('#ty').count()==0 and y.locator('#stage [data-i] tspan').count()==1); ck('뒤로 가기',y.evaluate('window.onBackKey()') and y.locator('[data-a=edit]').count()==1)
     # 달력 스티커
     q=page(); D=lambda d:q.locator(f'.day[data-v$="-{d:02}"]'); a(q,'calPick'); a(q,'stkCat','토끼랑 병아리'); a(q,'stkAdd','@a04'); q.screenshot(path='/tmp/x_stamp.png'); ck('고르면 붙이기 막대',q.locator('#stamp').is_visible() and q.locator('#fab').is_hidden())
     [D(i).click() for i in (3,5,24)]; ck('여러 날짜에 붙이기',q.locator('.day svg').count()==3); D(5).click(); ck('같은 스티커 다시 누르면 떼기',q.locator('.day svg').count()==2)
