@@ -64,7 +64,7 @@ function paper(d){let s=`<rect x="-400" width="1160" height="1000" fill="${d.bg}
 const svg=(d,c='')=>`<svg class="${c}" viewBox="0 0 360 600" role="img" aria-label="${fd(d.date)} 일기">${paper(d)}${items(d.items)}</svg>`;
 
 /* ---------- 저장: 이 브라우저의 IndexedDB ---------- */
-let D={pages:[],mine:[],tpl:[]},demo=false,dbP=new Promise(r=>{try{const q=indexedDB.open('tori',1);q.onupgradeneeded=()=>{for(const n of['pages','mine','tpl'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n,{keyPath:'id'})};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+let D={pages:[],mine:[],tpl:[],cal:[]},demo=false,dbP=new Promise(r=>{try{const q=indexedDB.open('tori',2);q.onupgradeneeded=()=>{for(const n of['pages','mine','tpl','cal'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n,{keyPath:'id'})};q.onsuccess=()=>{q.result.onversionchange=()=>q.result.close();r(q.result)};q.onerror=()=>r(null)}catch(e){r(null)}});
 let warned=false;const fail=()=>{if(!warned){warned=true;toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요')}};
 const tx=async(s,f)=>{if(demo)return;const db=await dbP;if(!db)return fail();try{const t=db.transaction(s,'readwrite');f(t.objectStore(s));t.onabort=t.onerror=fail}catch(e){fail()}};
 const put=(s,o)=>tx(s,q=>q.put(JSON.parse(JSON.stringify(o)))),rm=(s,id)=>tx(s,q=>q.delete(id));
@@ -84,23 +84,32 @@ const sh=t=>`<div class="sh"><h2>${t}</h2><button class="ib" data-a="close" aria
 const MON=[['a14'],['b02'],['a15'],['a19'],['a04'],['a16'],['a18'],['a12'],['a10'],['a00'],['a08'],['a09']];
 const im=(k,x,y,w,t=0)=>U[k]?`<svg viewBox="0 0 100 100" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px;transform:rotate(${t}deg)" aria-hidden="true"><image href="${U[k]}" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg>`:'';
 const face1=p=>{let b=null;for(const it of p.items){if(it.t==='im')return`<img src="${it.src}" alt="" ${it.cut?'style="border-radius:0;object-fit:contain"':''}>`;if(it.t==='st'&&(!b||it.s>=b.s))b=it}return b?`<svg viewBox="-3 -3 106 106" aria-hidden="true">${ST(b.k)}</svg>`:`<svg viewBox="0 0 100 100" aria-hidden="true">${R(20,10,60,80,8,p.bg==='#FFFFFF'?'#FFE9B8':p.bg)+line('M33 32h34M33 48h34M33 64h20','#8FA3C8',5)}</svg>`};
+/* 달력 스티커: 고른 스티커를 날짜마다 붙여요. stamp={k}|{src}|{del:1} */
+let stamp=null,pick=false;
+const calS=v=>D.cal.find(x=>x.id===v),faceC=x=>x.src?`<img src="${x.src}" alt="" style="border-radius:0;object-fit:contain">`:`<svg viewBox="-3 -3 106 106" aria-hidden="true">${ST(x.k)}</svg>`;
+function doStamp(v){const i=D.cal.findIndex(x=>x.id===v),o=i<0?null:D.cal[i];
+ if(stamp.del?!o:false)return toast('이 날짜에는 붙인 스티커가 없어요');
+ if(o&&(stamp.del||(stamp.src?o.src===stamp.src:o.k===stamp.k))){D.cal.splice(i,1);rm('cal',v)}
+ else{const n={id:v,up:Date.now(),...(stamp.src?{src:stamp.src}:{k:stamp.k})};if(i<0)D.cal.push(n);else D.cal[i]=n;put('cal',n)}
+ render();$(`.day[data-v="${v}"]`)?.focus({preventScroll:true})}
+function stampBar(){const b=$('#stamp');$('#app').classList.toggle('stamping',!!stamp);b.hidden=!stamp;if(stamp)b.innerHTML=`<button class="cur" data-a="calPick" aria-label="스티커 바꾸기">${stamp.del?ic('stk'):faceC(stamp)}</button><p>${stamp.del?'지울 날짜를 눌러 주세요':'붙일 날짜를 눌러 주세요'}</p><button class="ib" data-a="calDel" aria-label="달력 스티커 지우개" aria-pressed="${!!stamp.del}">${ic('erase')}</button><button class="mid" data-a="calEnd">완료</button>`}
 function render(){if(!keepT)$('#toast').hidden=true;keepT=false;
  $('#demo').hidden=!demo;const e=!!V.cur;$('#app').classList.toggle('writing',e);
  const dk=document.documentElement.dataset.look==='dark',st=$('#app').style;
  // 머리 바탕, 머리 글씨, 강조, 강조 위 글씨
  const T=dk?['#1C1B1A','#F4F1EC','#F4F1EC','#1C1B1A']:['#F1F0ED','#1F1E1C','#1F1E1C','#FFFFFF'];
  ['--ac','--at','--pt','--pi'].forEach((k,i)=>st.setProperty(k,T[i]));document.body.style.background=T[0];$('meta[name=theme-color]').content=T[0];window.Bridge?.bar?.(T[0],!dk);
- if(e)return editor();
- const has=D.pages.some(p=>p.date===today());$('#fab').innerHTML=ic(has?'paper':'edit')+(has?'오늘 일기':'오늘 쓰기');$('#view').innerHTML=calendar()}
+ if(e){stamp=null;stampBar();return editor()}
+ const has=D.pages.some(p=>p.date===today());$('#fab').innerHTML=ic(has?'paper':'edit')+(has?'오늘 일기':'오늘 쓰기');$('#view').innerHTML=calendar();stampBar()}
 function memo(){const t=today(),y=+t.slice(0,4),l=sorted().filter(p=>p.date.slice(5)===t.slice(5)&&+p.date.slice(0,4)<y).reverse();return l.map(p=>{const n=y-p.date.slice(0,4),w=p.items.find(i=>i.t==='tx');return `<button class="memo" data-a="page" data-v="${p.id}">${svg(p)}<span><b>${n===1?'작년':n+'년 전'} 오늘</b><small>${w?esc(w.v.replace(/\s+/g,' ').slice(0,40)):fd(p.date)}</small></span></button>`}).join('')}
 function calendar(){const y=month.getFullYear(),m=month.getMonth(),st=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=today(),M=MON[m],by={},pre=y+'-'+p2(m+1);let c='';
  const mine=sorted().filter(p=>p.date.startsWith(pre));for(const p of mine)(by[p.date]??=[]).push(p);
  for(let i=0;i<st;i++)c+='<span></span>';
- for(let d=1;d<=n;d++){const k=pre+'-'+p2(d),a=by[k]||[],w=(st+d-1)%7;c+=`<button class="day ${k===t?'now':''} ${w?w===6?'sat':'':'sun'}" data-a="day" data-v="${k}" aria-label="${fd(k)}${a.length?`, 일기 ${a.length}장`:', 쓰기'}"><span>${d}</span>${a[0]?face1(a[0]):''}${a.length>1?`<em>+${a.length-1}</em>`:''}</button>`}
+ for(let d=1;d<=n;d++){const k=pre+'-'+p2(d),a=by[k]||[],w=(st+d-1)%7,cs=calS(k);c+=`<button class="day ${k===t?'now':''} ${w?w===6?'sat':'':'sun'}" data-a="day" data-v="${k}" aria-label="${fd(k)}${cs?', 스티커 있음':''}${a.length?`, 일기 ${a.length}장`:', 쓰기'}"><span>${d}</span>${a.length?'<u></u>':''}${cs?faceC(cs):a[0]?face1(a[0]):''}${a.length>1?`<em>+${a.length-1}</em>`:''}</button>`}
  const cnt=Object.keys(by).length,cur=pre===t.slice(0,7);
  const nv=`<div class="nv"><button class="ib" data-a="mon" data-v="-1" aria-label="지난달">${ic('back')}</button><button class="ib" data-a="mon" data-v="1" aria-label="다음 달">${ic('next')}</button>${cur?'':'<button data-a="monNow">오늘로</button>'}</div>`,ti=`<h1 aria-label="${y}년 ${m+1}월"><b>${m+1}</b><span>${['January','February','March','April','May','June','July','August','September','October','November','December'][m]}<small>${y}${cnt?` · ${cnt}일 썼어요`:''}</small></span></h1>`;
  return `<div id="sc"><div class="mt"><div style="padding-bottom:8px">${ti}${nv}</div><div class="art">${im(M[0],0,0,112)}</div></div></div>
-<div class="board"><div class="cal">${['SUN','MON','TUE','WED','THU','FRI','SAT'].map((w,i)=>`<i class="${i?i===6?'sat':'':'sun'}">${w}</i>`).join('')}${c}</div>${D.pages.length?'':`<div class="hello"><h2>날짜를 누르면 쓸 수 있어요</h2><p>일기에 붙인 스티커나 사진이 달력에 채워져요. 일기는 이 폰에만 저장돼요.</p><button class="txt" data-a="demoOn">예시로 둘러보기</button></div>`}${cur?memo():''}${mine.length?`<h2 class="sec">${m+1}월의 일기</h2><div class="strip">${mine.reverse().map(x=>`<button class="th" data-a="page" data-v="${x.id}">${svg(x)}<small>${fd(x.date).replace(/^.*월 /,'')}</small></button>`).join('')}</div>`:''}</div>`}
+<div class="board"><div class="cal">${['SUN','MON','TUE','WED','THU','FRI','SAT'].map((w,i)=>`<i class="${i?i===6?'sat':'':'sun'}">${w}</i>`).join('')}${c}</div>${D.pages.length?'':`<div class="hello"><h2>날짜를 누르면 쓸 수 있어요</h2><p>일기에 붙인 스티커나 사진이 달력에 채워져요. 아래 스티커 버튼으로 달력에 바로 붙일 수도 있어요. 일기는 이 폰에만 저장돼요.</p><button class="txt" data-a="demoOn">예시로 둘러보기</button></div>`}${cur?memo():''}${mine.length?`<h2 class="sec">${m+1}월의 일기</h2><div class="strip">${mine.reverse().map(x=>`<button class="th" data-a="page" data-v="${x.id}">${svg(x)}<small>${fd(x.date).replace(/^.*월 /,'')}</small></button>`).join('')}</div>`:''}</div>`}
 
 /* ---------- 읽기·꾸미기 ---------- */
 function editor(){const d=doc(),l=sorted(),i=l.indexOf(d);
@@ -153,7 +162,7 @@ let mineDel=false,tplDel=false,Q=null,sc='장식',tx0={v:'',f:'melody',c:'#3B2E2
 const recent=()=>{try{return JSON.parse(pref('recent')||'[]').filter(k=>k[0]==='@'&&stk(k))}catch(e){return[]}};
 const TAB={'장식':'@d00','메모지':'@d17','토끼':'@r00','토끼랑 병아리':'@a04','음식':'@e00','일상':'@h10','수달':'@o00','친구들':'@f00','소품':'@p05','낙서':'@n00'};
 function stickers(){const r=recent();if(sc==='최근'&&!r.length)sc='장식';if(sc!=='내 스티커'||!D.mine.length)mineDel=false;const l=sc==='최근'?r:sc==='내 스티커'?[]:CAT[sc];
- const x0=$('.tabs')?.scrollLeft||0,old=!!$('.tabs');sheet(sh(sc)+`<div class="tabs">${[...(r.length?['최근']:[]),...Object.keys(CAT),'내 스티커'].map(c=>`<button data-a="stkCat" data-v="${c}" aria-label="${c}" aria-pressed="${c===sc}">${c==='최근'?ic('clock'):c==='내 스티커'?ic('stk'):face(TAB[c])}</button>`).join('')}</div>`+(sc==='내 스티커'?(D.mine.length?`<div style="text-align:right"><button class="txt" data-a="mineEd">${mineDel?'완료':'지우기'}</button></div>`:'<p class="hint" style="padding:24px 0">사진을 넣고 모양에서 배경을 지우면<br>여기에 모여요.</p>'):'')+`<div class="stk" ${sc==='내 스티커'&&!D.mine.length?'style="display:none"':''}>${sc==='내 스티커'?D.mine.map((m,i)=>`<button class="${mineDel?'dl':''}" style="position:relative" data-a="mineAdd" data-v="${m.id}" aria-label="내 스티커 ${i+1}${mineDel?' 지우기':''}"><img src="${m.src}" alt="" style="width:100%;height:100%;object-fit:contain"></button>`).join(''):l.map(k=>`<button data-a="stkAdd" data-v="${k}" aria-label="${sc} 스티커">${face(k)}</button>`).join('')}</div>`,'',1);if(old)$('#sheet').style.animation='none';const T=$('.tabs'),on=T.querySelector('[aria-pressed=true]');T.scrollLeft=Math.max(Math.min(x0,on.offsetLeft-8),on.offsetLeft+60-T.clientWidth)}
+ const x0=$('.tabs')?.scrollLeft||0,old=!!$('.tabs');sheet(sh(sc)+`<div class="tabs">${[...(r.length?['최근']:[]),...Object.keys(CAT),'내 스티커'].map(c=>`<button data-a="stkCat" data-v="${c}" aria-label="${c}" aria-pressed="${c===sc}">${c==='최근'?ic('clock'):c==='내 스티커'?ic('stk'):face(TAB[c])}</button>`).join('')}</div>`+(sc==='내 스티커'?(D.mine.length?`<div style="text-align:right"><button class="txt" data-a="mineEd">${mineDel?'완료':'지우기'}</button></div>`:'<p class="hint" style="padding:24px 0">일기에 사진을 넣고 모양에서 배경을 지우면<br>여기에 모여요.</p>'):'')+`<div class="stk" ${sc==='내 스티커'&&!D.mine.length?'style="display:none"':''}>${sc==='내 스티커'?D.mine.map((m,i)=>`<button class="${mineDel?'dl':''}" style="position:relative" data-a="mineAdd" data-v="${m.id}" aria-label="내 스티커 ${i+1}${mineDel?' 지우기':''}"><img src="${m.src}" alt="" style="width:100%;height:100%;object-fit:contain"></button>`).join(''):l.map(k=>`<button data-a="stkAdd" data-v="${k}" aria-label="${sc} 스티커">${face(k)}</button>`).join('')}</div>`,'',1);if(old)$('#sheet').style.animation='none';const T=$('.tabs'),on=T.querySelector('[aria-pressed=true]');T.scrollLeft=Math.max(Math.min(x0,on.offsetLeft-8),on.offsetLeft+60-T.clientWidth)}
 /* 배경 지우기: 폰 안에서만 계산 */
 async function cutS(){const it=doc().items[sel],im=new Image();im.src=it.src;try{await im.decode()}catch(e){return toast('이 사진은 열 수 없어요')}
  const k=Math.min(1,560/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
@@ -241,14 +250,15 @@ const cleanItems=a=>Array.isArray(a)?a.slice(0,2000).map(cleanItem).filter(Boole
 const cleanDoc=p=>p&&okId(p.id)&&Object.hasOwn(PAPER,p.paper)&&okC(p.bg)?{id:p.id,at:num(p.at,0,9e15)??0,paper:p.paper,bg:p.bg,items:cleanItems(p.items)}:null;
 const cleanPage=p=>{const d=cleanDoc(p);return d&&okD(p.date)?{...d,date:p.date,up:num(p.up,0,9e15)??0,v:2}:null};
 const cleanMine=m=>m&&okId(m.id)&&okSrc(m.src)&&num(m.w,8,400)&&num(m.h,8,400)?{id:m.id,at:num(m.at,0,9e15)??0,src:m.src,w:num(m.w,8,400),h:num(m.h,8,400)}:null;
+const cleanCal=c=>{if(!c||!okD(c.id))return null;const up=num(c.up,0,9e15)??0;return okSrc(c.src)?{id:c.id,up,src:c.src}:typeof c.k==='string'&&stk(c.k)?{id:c.id,up,k:c.k}:null};
 const pwBox=(id,n)=>`<label class="lb" for="${id}">${n}</label><input id="${id}" class="in" type="password" maxlength="100" autocomplete="off">`;
-function bakS(){if(demo)return toast('예시를 닫은 뒤에 백업해 주세요');if(!D.pages.length&&!D.mine.length&&!D.tpl.length)return toast('아직 백업할 일기가 없어요');sheet(sh('백업 저장')+`<p style="color:var(--sub)">일기 ${D.pages.length}장과 내 스티커, 틀을 파일 하나로 저장해요. 비밀번호를 잊으면 열 수 없으니 꼭 기억해 주세요.</p>${pwBox('p1','비밀번호 (8자 이상)')}${pwBox('p2','비밀번호 한 번 더')}<p class="hint" id="pe" role="alert"></p><button class="big full" data-a="bakGo">저장</button>`)}
+function bakS(){if(demo)return toast('예시를 닫은 뒤에 백업해 주세요');if(!D.pages.length&&!D.mine.length&&!D.tpl.length&&!D.cal.length)return toast('아직 백업할 일기가 없어요');sheet(sh('백업 저장')+`<p style="color:var(--sub)">일기 ${D.pages.length}장과 달력 스티커, 내 스티커, 틀을 파일 하나로 저장해요. 비밀번호를 잊으면 열 수 없으니 꼭 기억해 주세요.</p>${pwBox('p1','비밀번호 (8자 이상)')}${pwBox('p2','비밀번호 한 번 더')}<p class="hint" id="pe" role="alert"></p><button class="big full" data-a="bakGo">저장</button>`)}
 const pErr=m=>{const e=$('#pe');if(e)e.textContent=m};
-async function bakGo(){const p=$('#p1').value;if(p.length<8)return pErr('비밀번호는 8자 이상으로 정해 주세요');if(p!==$('#p2').value)return pErr('두 비밀번호가 달라요');if(sending)return;sending=true;pErr('잠그는 중이에요…');try{const b=await seal(p,{v:1,pages:D.pages,mine:D.mine,tpl:D.tpl});if(b.size>BAK_MAX){pErr(`백업 파일이 너무 커요 (${mb(b.size)}). ${mb(BAK_MAX)}까지 저장할 수 있어요`)}else{close();const n='tori-'+today()+'.tori';if(NB()){if(await sendNative(b))NB().backupSave(n);else toast('백업을 저장하지 못했어요. 저장 공간을 확인해 주세요')}else if(await sendWeb(b,n))toast('백업 파일을 저장했어요')}}catch(e){pErr('백업을 만들지 못했어요. 다시 해 주세요')}sending=false}
+async function bakGo(){const p=$('#p1').value;if(p.length<8)return pErr('비밀번호는 8자 이상으로 정해 주세요');if(p!==$('#p2').value)return pErr('두 비밀번호가 달라요');if(sending)return;sending=true;pErr('잠그는 중이에요…');try{const b=await seal(p,{v:1,pages:D.pages,mine:D.mine,tpl:D.tpl,cal:D.cal});if(b.size>BAK_MAX){pErr(`백업 파일이 너무 커요 (${mb(b.size)}). ${mb(BAK_MAX)}까지 저장할 수 있어요`)}else{close();const n='tori-'+today()+'.tori';if(NB()){if(await sendNative(b))NB().backupSave(n);else toast('백업을 저장하지 못했어요. 저장 공간을 확인해 주세요')}else if(await sendWeb(b,n))toast('백업 파일을 저장했어요')}}catch(e){pErr('백업을 만들지 못했어요. 다시 해 주세요')}sending=false}
 $('#bak').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>BAK_MAX)return toast(`백업 파일이 너무 커요 (${mb(f.size)}). ${mb(BAK_MAX)}까지 불러올 수 있어요`);let b;try{b=await f.arrayBuffer()}catch(_){return toast('파일을 읽지 못했어요. 다시 골라 주세요')}if(b.byteLength<60||new TextDecoder().decode(b.slice(0,8))!==MAGIC)return toast('토리 백업 파일이 아니에요');bakFile=b;sheet(sh('백업 불러오기')+`<p style="color:var(--sub)">지금 일기는 그대로 두고 백업 속 일기를 더해요. 같은 일기는 나중에 고친 것을 남겨요.</p>${pwBox('p1','비밀번호')}<p class="hint" id="pe" role="alert"></p><button class="big full" data-a="resGo">불러오기</button>`)};
 async function resGo(){if(sending||!bakFile)return;sending=true;pErr('여는 중이에요…');let j;try{j=await unseal($('#p1').value,bakFile)}catch(e){sending=false;return pErr('비밀번호가 다르거나 파일이 망가졌어요')}
- const took={pages:0,mine:0,tpl:0};let bad=0;for(const[k,fn]of[['pages',cleanPage],['mine',cleanMine],['tpl',cleanDoc]])for(const o of Array.isArray(j?.[k])?j[k].slice(0,20000):[]){const n=fn(o);if(!n){bad++;continue}const i=D[k].findIndex(x=>x.id===n.id);if(i>=0){if(k!=='pages'||(D[k][i].up||0)>=(n.up||0))continue;D[k][i]=n}else D[k].push(n);put(k,n);took[k]++}
- for(const k of['mine','tpl'])D[k].sort((a,b)=>b.at-a.at);bakFile=null;sending=false;close();render();const t=took.pages+took.mine+took.tpl;toast(t?`일기 ${took.pages}장을 불러왔어요`+(bad?` (열 수 없는 항목 ${bad}개는 뺐어요)`:''):bad?'불러올 수 있는 일기가 없어요':'이미 모두 있는 일기예요')}
+ const took={pages:0,mine:0,tpl:0,cal:0};let bad=0;for(const[k,fn]of[['pages',cleanPage],['mine',cleanMine],['tpl',cleanDoc],['cal',cleanCal]])for(const o of Array.isArray(j?.[k])?j[k].slice(0,20000):[]){const n=fn(o);if(!n){bad++;continue}const i=D[k].findIndex(x=>x.id===n.id);if(i>=0){if(k!=='pages'&&k!=='cal'||(D[k][i].up||0)>=(n.up||0))continue;D[k][i]=n}else D[k].push(n);put(k,n);took[k]++}
+ for(const k of['mine','tpl'])D[k].sort((a,b)=>b.at-a.at);bakFile=null;sending=false;close();render();const t=took.pages+took.mine+took.tpl+took.cal;toast(t?`일기 ${took.pages}장${took.cal?`과 달력 스티커 ${took.cal}개`:''}를 불러왔어요`.replace('장를','장을')+(bad?` (열 수 없는 항목 ${bad}개는 뺐어요)`:''):bad?'불러올 수 있는 일기가 없어요':'이미 모두 있는 일기예요')}
 APP_INFO.backup={save:bakS,open(){if(demo)return toast('예시를 닫은 뒤에 불러와 주세요');$('#bak').click()}};
 
 /* ---------- 동작 ---------- */
@@ -256,7 +266,7 @@ function openPage(id,edit){V={cur:id,edit:!!edit};const d=pd(doc().date);month=n
 function newPage(date){const last=sorted().at(-1),p={id:uid(),date,at:Date.now(),paper:last?.v?last.paper:'plain',bg:last?.v?last.bg:'#FFFFFF',v:2,items:[]};D.pages.push(p);put('pages',p);openPage(p.id,1)}
 function leave(){const d=doc();if(d&&!d.items.length&&!un.length){D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id)}V={cur:null,edit:false};render()}
 const A={
- bakGo,resGo,close,back:leave,write(){A.day(today())},page(v){openPage(v)},
+ bakGo,resGo,close,back:leave,write(){stamp=null;A.day(today())},page(v){openPage(v)},
  go(v){v&&openPage(v)},edit(){openPage(V.cur,1)},
  done(){const d=doc();if(!d.items.length&&!un.length)return leave();openPage(V.cur)},
  pageMenu(){menu(fd(doc().date),[['more1','plus','이 날짜에 한 장 더'],['chDate','cal','날짜 바꾸기'],['tplSave','paper','틀로 저장'],['saveImg','img','이미지로 저장'],['delPage','del','일기 지우기']])},
@@ -264,10 +274,11 @@ const A={
  more1(){const d=doc();close();newPage(d.date)},chDate(){dateS('날짜 바꾸기','dateOk',doc().date)},dateOk(){const v=$('#dd').value;if(!v)return;doc().date=v;save();close();render()},
  delPage(){const d=doc();close();D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id);leave();toast('일기를 지웠어요',()=>{D.pages.push(d);put('pages',d);render()})},
  mon(v){month=new Date(month.getFullYear(),month.getMonth()+ +v,1);render()},monNow(){month=new Date();render()},
- day(v){const a=D.pages.filter(p=>p.date===v);if(!a.length)return newPage(v);if(a.length===1)return openPage(a[0].id);sheet(sh(fd(v))+`<div class="pages">${a.map(x=>`<button class="th" data-a="dayPage" data-v="${x.id}">${svg(x)}</button>`).join('')}</div>`)},
+ calPick(){pick=true;mineDel=false;sc=recent().length?'최근':'장식';stickers()},calDel(){stamp=stamp.del?null:{del:1};stamp?stampBar():A.calPick()},calEnd(){stamp=null;render()},
+ day(v){if(stamp)return doStamp(v);const a=D.pages.filter(p=>p.date===v);if(!a.length)return newPage(v);if(a.length===1)return openPage(a[0].id);sheet(sh(fd(v))+`<div class="pages">${a.map(x=>`<button class="th" data-a="dayPage" data-v="${x.id}">${svg(x)}</button>`).join('')}</div>`)},
  dayPage(v){close();openPage(v)},
  undo(){if(!un.length)return;re.push(snap());Object.assign(doc(),un.pop());sel=-1;upd()},redo(){if(!re.length)return;un.push(snap());Object.assign(doc(),re.pop());sel=-1;upd()},
- stk(){sc=recent().length?'최근':'장식';stickers()},stkCat(v){sc=v;stickers()},stkAdd(v){pref('recent',JSON.stringify([v,...recent().filter(k=>k!==v)].slice(0,16)));add({t:'st',k:v,...(/^@d1[0-4]/.test(v)?{s:1.7,y:100,r:-3}:/^@d1[5-9]|^@g1[89]|^메모/.test(v)?{s:2.2}:{s:1.35})})},
+ stk(){pick=false;sc=recent().length?'최근':'장식';stickers()},stkCat(v){sc=v;stickers()},stkAdd(v){pref('recent',JSON.stringify([v,...recent().filter(k=>k!==v)].slice(0,16)));if(pick){stamp={k:v};close();return stampBar()}add({t:'st',k:v,...(/^@d1[0-4]/.test(v)?{s:1.7,y:100,r:-3}:/^@d1[5-9]|^@g1[89]|^메모/.test(v)?{s:2.2}:{s:1.35})})},
  photo(){$('#file').click()},
  text(){txi=-1;tx0={...tx0,v:'',z:18,wd:300};textS()},txEdit(){const it=doc().items[sel];txi=sel;tx0={v:it.v,f:it.f,c:it.c,st:it.st||'',wd:it.wd||300,z:it.z||24};textS()},
  txF(v){tx0.v=$('#tv').value;tx0.f=v;textS()},txS(v){tx0.v=$('#tv').value;tx0.st=v;if(txi<0)tx0.z=v==='label'||v==='out'?28:18;textS()},txW(v){tx0.v=$('#tv').value;tx0.wd=+v;textS()},txC(v){tx0.v=$('#tv').value;tx0.c=v;textS()},
@@ -276,16 +287,16 @@ const A={
  tape:tapeS,tpAdd(v){add({t:'tp',k:+v,y:90,r:-4})},tpNext(){xf(it=>it.k=it.k<8||it.k===TP.length-1?8:it.k+1)},
  paper(){tplDel=false;paperS()},pp(v){mark();doc().paper=v;upd();paperS()},bg(v){mark();doc().bg=v;upd();paperS()},
  small(){xf(it=>it.s=lim(it,it.s/1.15))},large(){xf(it=>it.s=lim(it,it.s*1.15))},rot(){xf(it=>it.r=(it.r+15)%360)},flip(){xf(it=>it.fx=!it.fx)},shape(){const it=doc().items[sel];sheet(sh('사진 모양')+`<div class="menu">${it.cut?'':[[1,'폴라로이드'],[0,'네모'],[2,'둥근 네모'],[3,'동그라미']].map(([v,n])=>`<button data-a="shapeOk" data-v="${v}">${ic((+it.f||0)===v?'ok':'img')}${n}</button>`).join('')}<button data-a="cutS">${ic('stk')}배경 지우고 스티커로</button></div>`,'',1)},shapeOk(v){close();xf(it=>it.f=+v)},cutS,cutK(v){Q.k=v;cutDo()},cutL(v){Q.lv=+v;cutDo()},cutB(){Q.b=!Q.b;cutDo()},cutOk,
- mineAdd(v){const m=D.mine.find(x=>x.id===v);if(!m)return;if(mineDel){D.mine=D.mine.filter(x=>x!==m);rm('mine',v);stickers();return toast('스티커를 지웠어요',()=>{D.mine.unshift(m);put('mine',m)})}add({t:'im',src:m.src,w:m.w,h:m.h,f:0,cut:1})},mineEd(){mineDel=!mineDel;stickers()},
+ mineAdd(v){const m=D.mine.find(x=>x.id===v);if(!m)return;if(mineDel){D.mine=D.mine.filter(x=>x!==m);rm('mine',v);stickers();return toast('스티커를 지웠어요',()=>{D.mine.unshift(m);put('mine',m)})}if(pick){stamp={src:m.src};close();return stampBar()}add({t:'im',src:m.src,w:m.w,h:m.h,f:0,cut:1})},mineEd(){mineDel=!mineDel;stickers()},
  tplSave(){const d=doc();if(!d.items.length)return toast('먼저 꾸민 다음 틀로 저장해 주세요');const t={id:uid(),at:Date.now(),paper:d.paper,bg:d.bg,items:d.items.map(o=>({...o}))};D.tpl.unshift(t);put('tpl',t);if(V.edit)paperS();else close();toast('내 틀에 저장했어요')},
  tplUse(v){const t=D.tpl.find(x=>x.id===v);if(!t)return;if(tplDel){D.tpl=D.tpl.filter(x=>x!==t);rm('tpl',v);if(!D.tpl.length)tplDel=false;paperS();return toast('틀을 지웠어요',()=>{D.tpl.unshift(t);put('tpl',t);if(!$('#dim').hidden)paperS()})}mark();const d=doc();d.paper=t.paper;d.bg=t.bg;d.items.push(...t.items.map(o=>({...o})));sel=-1;close();upd();toast('틀을 넣었어요. 글과 사진을 바꿔 보세요')},tplEd(){tplDel=!tplDel;paperS()},
  lower(){const a=doc().items;if(sel<1)return toast('맨 뒤에 있어요');mark();[a[sel-1],a[sel]]=[a[sel],a[sel-1]];sel--;upd()},raise(){const a=doc().items;if(sel>=a.length-1)return toast('맨 앞에 있어요');mark();[a[sel+1],a[sel]]=[a[sel],a[sel+1]];sel++;upd()},
  dup(){const it=doc().items[sel];add({...it,x:Math.min(350,it.x+18),y:Math.min(510,it.y+18)})},delIt(){mark();doc().items.splice(sel,1);sel=-1;upd()},
- demoOn(){keep=D;demo=true;D=sample();V={cur:null,edit:false};month=new Date();render();$('#view').scrollTop=0},demoOff(){D=keep;demo=false;V={cur:null,edit:false};close();render()}};
+ demoOn(){stamp=null;keep=D;demo=true;D=sample();V={cur:null,edit:false};month=new Date();render();$('#view').scrollTop=0},demoOff(){stamp=null;D=keep;demo=false;V={cur:null,edit:false};close();render()}};
 let keep;
 document.addEventListener('click',e=>{if(e.target.id==='dim')return close();const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});
-window.onBackKey=()=>{if(window.AppInfo&&AppInfo.isOpen()){AppInfo.close();return true}if(!$('#dim').hidden){close();return true}if(V.cur){if(mode==='draw'){A.drawEnd();return true}A[V.edit?'done':'back']();return true}if(demo){A.demoOff();return true}return false};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dim').hidden)close();else if(V.cur)A[V.edit?'done':'back']()});
+window.onBackKey=()=>{if(window.AppInfo&&AppInfo.isOpen()){AppInfo.close();return true}if(!$('#dim').hidden){close();return true}if(V.cur){if(mode==='draw'){A.drawEnd();return true}A[V.edit?'done':'back']();return true}if(stamp){A.calEnd();return true}if(demo){A.demoOff();return true}return false};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dim').hidden)close();else if(V.cur)A[V.edit?'done':'back']();else if(stamp)A.calEnd()});
 $('#file').onchange=async e=>{const l=[...e.target.files].slice(0,10);e.target.value='';let bad=0;const now=V.cur;
  for(const f of l){const u=URL.createObjectURL(f),im=new Image();im.src=u;try{await im.decode();if(V.cur!==now||!V.edit)break;const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const z=190/Math.max(c.width,c.height);add({t:'im',src:c.toDataURL('image/jpeg',.82),w:Math.round(c.width*z),h:Math.round(c.height*z),f:1})}catch(_){bad++}URL.revokeObjectURL(u)}
  if(bad)toast('열 수 없는 사진이 있어요. 다른 사진을 골라 주세요')};
@@ -295,7 +306,7 @@ function sample(){const st=(k,x,y,s=1,r=0)=>({t:'st',k,x,y,s,r}),tx=(v,x,y,s=1,c
  const n=new Date(),day=o=>o<0?ds(new Date(n.getFullYear()-1,n.getMonth(),n.getDate())):ds(new Date(n.getFullYear(),n.getMonth(),n.getDate()-o));
  const big=(v,x,y,c,st,z=30,f='gaegu')=>({t:'tx',v,f,c,x,y,s:1,r:0,z,wd:300,st}),bd=(v,x,y,wd,c='#26262B')=>({t:'tx',v,f:'melody',c,x,y,s:1,r:0,z:17,wd,st:''});
  const pg=(b,o,paper,bg,items)=>({id:uid(),date:day(o),at:o,v:2,paper,bg,items:items.map(i=>({...i,y:i.y+(b?28:14)}))});
- return{mine:[],tpl:[],
+ return{mine:[],tpl:[],cal:[{id:day(-1).replace(/^\d+/,y=>+y+1).slice(0,8)+'25',k:'@a09',up:1},{id:day(-1).replace(/^\d+/,y=>+y+1).slice(0,8)+'28',k:'@a18',up:1}],
  pages:[pg('a',0,'plain','#FFFFFF',[st('@d05',44,60,.5,-12),big('비 오는 날',116,76,'#8DBE9B','label'),big('의 기록',236,78,'#26262B','out',28),st('@d00',318,56,.36),st('@d03',352,104,.42),st('@d01',22,116,.32),
  bd('“느리게 가도 괜찮아, 방향만 맞으면.”',180,128,300,'#E8662B'),
  bd('아침부터 비가 와서 하루 종일 집에 있었다. 미뤄 둔 책을 드디어 다 읽었는데, 마지막 장을 덮고 나니 괜히 마음이 몽글몽글했다.',176,186,300),st('@o06',66,284,1.15,-6),st('@d01',126,236,.3),
@@ -308,7 +319,7 @@ function sample(){const st=(k,x,y,s=1,r=0)=>({t:'st',k,x,y,s,r}),tx=(v,x,y,s=1,c
 
 /* ---------- 시작 ---------- */
 look();
-const start=async()=>{D={pages:await all('pages'),mine:await all('mine'),tpl:await all('tpl')};for(const k of['mine','tpl'])D[k].sort((a,b)=>b.at-a.at);render();Promise.allSettled(Object.values(FONT).map(f=>document.fonts?.load(`${f[2]} 24px ${f[1]}`,'가나다'))).then(()=>{LC.clear();if($('#dim').hidden&&!G&&!V.edit)render()})};
+const start=async()=>{D={pages:await all('pages'),mine:await all('mine'),tpl:await all('tpl'),cal:await all('cal')};for(const k of['mine','tpl'])D[k].sort((a,b)=>b.at-a.at);render();Promise.allSettled(Object.values(FONT).map(f=>document.fonts?.load(`${f[2]} 24px ${f[1]}`,'가나다'))).then(()=>{LC.clear();if($('#dim').hidden&&!G&&!V.edit)render()})};
 start();window.AppInfo&&AppInfo.init();
 
 }

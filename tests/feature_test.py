@@ -16,11 +16,11 @@ with sync_playwright() as p:
     br=p.chromium.launch()
     def page(init=None,**k):
         c=br.new_context(viewport={'width':390,'height':800},accept_downloads=True,**k); g=c.new_page()
-        g.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v1.0.0'}))
+        g.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v0.9.0'}))
         g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
         if init: g.add_init_script(init)
         g.goto(B); g.wait_for_timeout(500); return g
-    def a(g,n,v=None): g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v else '')).first.click(timeout=4000)
+    def a(g,n,v=None): g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v else '')+':visible').first.click(timeout=4000)
     def wt(g,sel,t):
         for _ in range(200):
             if g.locator(sel).count() and t in (g.locator(sel).first.text_content() or ''): return True
@@ -65,9 +65,23 @@ with sync_playwright() as p:
     ck('상태 표시줄 색',m.evaluate('__n.bar')=='#F1F0EDtrue')
     bk=lambda:m.evaluate('window.onBackKey()'); a(m,'edit'); a(m,'stk'); r=[bk(),m.locator('#dim').is_hidden(),bk(),m.locator('[data-a=edit]').count()==1,bk(),m.locator('.cal').count()==1]; m.click('#ver'); r+=[bk(),m.locator('.ai-sheet').count()==0,bk()==False]; ck(f'뒤로 가기 차례 {r}',all(r))
     m.click('#ver'); m.get_by_text('백업 파일로 저장').click(); m.fill('#p1','abcdefgh'); m.fill('#p2','abcdefgh'); a(m,'bakGo'); toast(m,'취소'); ck('폰 앱 백업 저장',m.evaluate('__n.s[1]').startswith('tori-'))
+    # 달력 스티커
+    q=page(); D=lambda d:q.locator(f'.day[data-v$="-{d:02}"]'); a(q,'calPick'); a(q,'stkCat','토끼랑 병아리'); a(q,'stkAdd','@a04'); q.screenshot(path='/tmp/x_stamp.png'); ck('고르면 붙이기 막대',q.locator('#stamp').is_visible() and q.locator('#fab').is_hidden())
+    [D(i).click() for i in (3,5,24)]; ck('여러 날짜에 붙이기',q.locator('.day svg').count()==3); D(5).click(); ck('같은 스티커 다시 누르면 떼기',q.locator('.day svg').count()==2)
+    a(q,'calPick'); a(q,'stkCat','장식'); a(q,'stkAdd','@d05'); D(3).click(); ck('다른 스티커로 바꾸기',q.locator('.day svg').count()==2 and q.locator('.cal svg image').first.get_attribute('href')!=q.locator('.cal svg image').last.get_attribute('href'))
+    a(q,'calDel'); D(3).click(); ck('지우개',q.locator('.day svg').count()==1); D(9).click(); toast(q,'붙인 스티커가 없어요'); ck('붙이는 중 뒤로 가기',q.evaluate('window.onBackKey()') and q.locator('#stamp').is_hidden() and q.locator('#fab').is_visible())
+    q.reload(); q.wait_for_timeout(500); ck('달력 스티커 저장',q.locator('.day svg').count()==1); q.screenshot(path='/tmp/x_cal.png'); D(24).click(); ck('끝내면 날짜는 일기로',q.locator('#stage').count()==1); a(q,'stk'); a(q,'stkCat','장식'); a(q,'stkAdd','@d00'); ck('일기 스티커는 일기에',q.locator('#stage [data-i]').count()==1); a(q,'done'); a(q,'back')
+    ck('일기 쓴 날 점과 달력 스티커 우선',D(24).locator('u').count()==1 and D(24).locator('image').get_attribute('href')==q.evaluate("document.querySelector('.day[data-v$=\"-24\"] image').getAttribute('href')"))
+    q.click('#ver'); q.get_by_text('백업 파일로 저장').click(); q.fill('#p1','abcdefgh'); q.fill('#p2','abcdefgh')
+    with q.expect_download(timeout=30000) as d: a(q,'bakGo')
+    d.value.save_as('/tmp/c.tori'); w=page(); res(w,'/tmp/c.tori','abcdefgh'); toast(w,'달력 스티커 1개를'); ck('달력 스티커 백업',w.locator('.day svg').count()==1)
+    blob=h.evaluate(SEAL,['pw123456',json.dumps(dict(v=1,cal=[dict(id=X,k='@a04'),dict(id='2026-12-07',k=X),dict(id='2026-12-08',src='https://evil.example/a.png'),dict(id='2026-12-09',k='@__proto__'),dict(id='2026-12-10',k='@a04',up=1)]))]); open('/tmp/evil2.tori','wb').write(base64.b64decode(blob)); w2=page(); res(w2,'/tmp/evil2.tori','pw123456'); toast(w2,'4개는 뺐어요'); ck('나쁜 달력 값 막기',w2.locator('.day svg').count()==1 and w2.evaluate('window.__pwn') is None)
+    # 1.0.0에서 쓰던 저장소를 그대로 이어 쓰기
+    o=br.new_context(viewport={'width':390,'height':800}); z=o.new_page(); z.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v0.9.0'})); z.route('**/app.js',lambda r:r.fulfill(body='',content_type='text/javascript')); z.goto(B)
+    z.evaluate("""()=>new Promise(r=>{const q=indexedDB.open('tori',1);q.onupgradeneeded=()=>['pages','mine','tpl'].forEach(n=>q.result.createObjectStore(n,{keyPath:'id'}));q.onsuccess=()=>{const t=q.result.transaction('pages','readwrite');t.objectStore('pages').put({id:'abcdef999',at:1,date:'2026-12-02',paper:'plain',bg:'#FFFFFF',v:2,items:[{t:'st',k:'@a00',x:9,y:9,s:1,r:0}]});t.oncomplete=()=>{q.result.close();r()}}})"""); z.unroute('**/app.js'); z.reload(); z.wait_for_timeout(600); a(z,'calPick'); a(z,'stkAdd'); z.locator('.day').first.click(); z.wait_for_timeout(200); z.reload(); z.wait_for_timeout(500); ck('업데이트해도 예전 일기 유지',z.locator('.strip .th').count()==1 and z.locator('.day svg').count()==2)
     # 새 버전
-    v=br.new_context(viewport={'width':390,'height':800}).new_page(); v.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v1.0.1'})); v.add_init_script(MOCK); v.goto(B); v.wait_for_timeout(700)
-    ck('새 버전이면 노란 표시','new' in (v.get_attribute('#ver','class') or '')); v.click('#ver'); v.screenshot(path='/tmp/x_info.png'); ck('업데이트 안내','새 버전(v1.0.1)' in v.inner_text('.ai-sheet'))
+    v=br.new_context(viewport={'width':390,'height':800}).new_page(); v.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v9.0.0'})); v.add_init_script(MOCK); v.goto(B); v.wait_for_timeout(700)
+    ck('새 버전이면 노란 표시','new' in (v.get_attribute('#ver','class') or '')); v.click('#ver'); v.screenshot(path='/tmp/x_info.png'); ck('업데이트 안내','새 버전(v9.0.0)' in v.inner_text('.ai-sheet'))
     f=br.new_context(viewport={'width':390,'height':800}).new_page(); f.route('https://api.github.com/**',lambda r:r.abort()); f.goto(B); f.wait_for_timeout(500); f.click('#ver'); ck('확인 실패를 최신으로 안 보임','확인하지 못했어요' in f.inner_text('.ai-sheet'))
     s=page(color_scheme='dark'); ck('다크 폰도 밝게',s.evaluate('document.documentElement.dataset.look')=='light'); fs=s.evaluate('[...document.fonts].filter(f=>f.status=="loaded").length'); ck(f'글꼴 {fs}개 읽음',fs>=6); s.screenshot(path='/tmp/x_home.png')
     br.close()

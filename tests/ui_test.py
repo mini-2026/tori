@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for w,h in((360,640),(320,640),(430,900)):
         c=b.new_context(viewport={'width':w,'height':h},has_touch=True,color_scheme='dark'); g=c.new_page()
-        g.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v1.0.0'}))
+        g.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v0.9.0'}))
         g.on('request',lambda q:(q.url.startswith(('http://127.0.0.1','data:','blob:','https://api.github.com')) or errs.append('바깥 주소 '+q.url)))
         g.on('requestfailed',lambda q:errs.append('못 읽음 '+q.url)); g.on('pageerror',lambda e:errs.append(str(e)))
         g.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
