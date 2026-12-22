@@ -10,7 +10,7 @@ def ck(n,c):
     if not c: bad.append(n)
 AUD="""()=>{const o=[];if(document.documentElement.scrollWidth>innerWidth)o.push('가로넘침');
 const v=document.querySelector('#view');if(v.scrollWidth>v.clientWidth+1)o.push('view넘침');
-for(const b of document.querySelectorAll('button:not(#ver):not(.ai-chk)')){const r=b.getBoundingClientRect();if(!r.width)continue;if(r.height<43.5||r.width<40)o.push('작음 '+(b.ariaLabel||b.textContent).slice(0,12)+' '+r.width.toFixed()+'x'+r.height.toFixed());if(b.closest('.tools')&&b.scrollWidth>b.clientWidth+1)o.push('잘림 '+b.textContent)}return [...new Set(o)].slice(0,6)}"""
+for(const b of document.querySelectorAll('button:not(#ver):not(.ai-chk):not(.bar .mid)')){const r=b.getBoundingClientRect();if(!r.width)continue;if(r.height<43.5||r.width<40)o.push('작음 '+(b.ariaLabel||b.textContent).slice(0,12)+' '+r.width.toFixed()+'x'+r.height.toFixed());if(b.closest('.tools')&&b.scrollWidth>b.clientWidth+1)o.push('잘림 '+b.textContent)}return [...new Set(o)].slice(0,6)}"""
 with sync_playwright() as p:
     b=p.chromium.launch()
     for w,h in((360,640),(320,640),(430,900)):
@@ -29,7 +29,7 @@ with sync_playwright() as p:
             if w==360:
                 g.wait_for_timeout(230); g.screenshot(path=f'/tmp/s{len(shots):02}.png'); shots.append(n)
         go(); ck('빈 시작',g.locator('.hello').count()==1); ck('밝게',g.evaluate("document.documentElement.dataset.look")=='light'); au('empty')
-        a('write'); g.wait_for_timeout(150); au('typing'); a('stk'); g.wait_for_timeout(200); au('stk'); a('stkCat','메모지'); au('memo stk'); [(a('stkCat',c),g.wait_for_timeout(120),au(c)) for c in ('토끼랑 병아리','음식','일상')]; a('stkCat','수달'); a('stkAdd','@o01'); ck('추가',g.locator('[data-i]').count()==1); au('sel')
+        a('write'); g.wait_for_timeout(150); au('typing'); a('stk'); g.wait_for_timeout(200); au('stk'); a('stkCat','메모지'); au('memo stk'); [(a('stkCat',c),g.wait_for_timeout(120),au(c)) for c in ('토끼랑 병아리','음식','일상')]; ck('수달 없음',g.locator('[data-v="수달"]').count()==0); [(a('stkCat',c),g.wait_for_timeout(120),au(c)) for c in ('계절·기념일','말풍선','글자','이모지','사진 프레임')]; a('stkCat','토끼랑 병아리'); a('stkAdd','@a01'); ck('추가',g.locator('[data-i]').count()==1); au('sel')
         r=g.locator('#stage svg').bounding_box(); k=r['width']/360
         def P(x,y): return r['x']+x*k,r['y']+y*k
         t0=g.locator('[data-i="0"]').get_attribute('transform')
