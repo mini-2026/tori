@@ -75,6 +75,12 @@ with sync_playwright() as p:
     y.locator('.day').nth(3).click(); y.keyboard.type('쓰다가 꺼짐'); y.wait_for_timeout(600); y.reload(); y.wait_for_timeout(500); ck('쓰던 글이 저장됨',y.locator('.strip .th').count()==2)
     y.locator('.day').nth(8).click(); a(y,'back'); ck('아무것도 안 쓰면 남지 않음',y.locator('.strip .th').count()==2); y.locator('.day').nth(8).click(); y.keyboard.type('ab'); y.keyboard.press('Backspace'); y.keyboard.press('Backspace'); y.keyboard.press('Enter'); y.wait_for_timeout(100); a(y,'done'); ck('썼다 지워도 남지 않음',y.locator('.strip .th').count()==2)
     y.locator('.day').nth(9).click(); y.keyboard.type('종이 누르기'); y.mouse.click(200,600); y.wait_for_timeout(150); ck('종이를 누르면 끝내기',y.locator('#ty').count()==0 and y.locator('#stage [data-i] tspan').count()==1); ck('뒤로 가기',y.evaluate('window.onBackKey()') and y.locator('[data-a=edit]').count()==1)
+    # 빈 곳을 누르면 그 자리에 쓰기
+    a(y,'edit'); y.mouse.click(200,420); ck('빈 곳 누르면 바로 쓰기',y.evaluate("document.activeElement.id")=='ty'); b0=y.locator('#ty').bounding_box(); ck(f"누른 자리에서 시작 {b0['x']:.0f},{b0['y']:.0f}",abs(b0['x']-200)<25 and abs(b0['y']-405)<25)
+    y.keyboard.type('둘째 글 여기부터 쓰기 시작'); y.keyboard.press('Enter'); y.wait_for_timeout(150); n0=y.locator('#stage [data-i]').count(); ck('두 번째 글',n0==2 and y.locator('#ov [data-h]').count()==1)
+    y.mouse.click(60,560); ck('고른 게 있으면 선택만 풀기',y.locator('#ty').count()==0 and y.locator('#ov [data-h]').count()==0); y.mouse.move(60,300); y.mouse.down(); y.mouse.move(160,380,steps=4); y.mouse.up(); ck('끌면 글쓰기 안 열림',y.locator('#ty').count()==0)
+    y.mouse.click(60,560); y.keyboard.press('Enter'); y.wait_for_timeout(120); ck('빈 글은 안 생김',y.locator('#stage [data-i]').count()==n0); a(y,'undo'); ck('되돌리기 유지',y.locator('#stage [data-i]').count()==n0-1)
+    a(y,'draw'); y.mouse.click(60,560); ck('손글씨 중에는 안 열림',y.locator('#ty').count()==0); a(y,'drawEnd'); y.mouse.click(60,600); y.set_viewport_size({'width':390,'height':420}); y.wait_for_timeout(200); y.screenshot(path='/tmp/x_kb.png'); b0=y.locator('#ty').bounding_box(); ck(f"키보드가 올라와도 보임 {b0['y']+b0['height']:.0f}",56<=b0['y'] and b0['y']+b0['height']<=420)
     # 달력 스티커
     q=page(); D=lambda d:q.locator(f'.day[data-v$="-{d:02}"]'); a(q,'calPick'); a(q,'stkCat','토끼랑 병아리'); a(q,'stkAdd','@a04'); q.screenshot(path='/tmp/x_stamp.png'); ck('고르면 붙이기 막대',q.locator('#stamp').is_visible() and q.locator('#fab').is_hidden())
     [D(i).click() for i in (3,5,24)]; ck('여러 날짜에 붙이기',q.locator('.day svg').count()==3); D(5).click(); ck('같은 스티커 다시 누르면 떼기',q.locator('.day svg').count()==2)
