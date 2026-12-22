@@ -141,11 +141,11 @@ function eraseAt(x,y){const a=doc().items;for(let i=a.length-1;i>=0;i--){const i
 $('#view').addEventListener('pointerdown',e=>{if(!V.edit||!e.target.closest('svg.pg'))return;const s=$('#stage');try{s.setPointerCapture(e.pointerId)}catch(_){}const q=pt(e);P.set(e.pointerId,q);const d=doc();
  if(mode==='draw'){if(P.size>1)return;if(pen.k==='erase'){G={k:'er'};eraseAt(...q);return}G={k:'dr',it:{t:'dr',p:q.map(n=>+n.toFixed(1)),c:pen.c,w:pen.k==='mark'?pen.w*4:pen.w,o:pen.k==='mark'?1:0}};const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=ink(G.it);$('#stage svg').append(g);G.el=g.firstChild;return}
  if(P.size===2&&d.items[sel]){const[a,b]=[...P.values()],it=d.items[sel];if(!G?.m)mark();G={k:'pi',m:1,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,a:Math.atan2(b[1]-a[1],b[0]-a[0]),cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,o:{...it}};return}
- if(P.size>1)return;
+ if(P.size>1){blank=null;return}
  const it=d.items[sel];if(e.target.closest('[data-w]')&&it){G={k:'wd',q,o:{...it},w0:lines(it).w};return}
  if(e.target.closest('[data-h]')&&it){G={k:'h',o:{...it},d:Math.hypot(q[0]-it.x,q[1]-it.y)||1,a:Math.atan2(q[1]-it.y,q[0]-it.x)};return}
- const h=e.target.closest('[data-i]'),was=sel;sel=h?+h.dataset.i:-1;if(was!==sel){overlay();tools()}if(h)G={k:'mv',q,o:{...d.items[sel]}}});
-$('#view').addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const q=pt(e);P.set(e.pointerId,q);if(!G)return;const it=doc().items[sel];
+ const h=e.target.closest('[data-i]'),was=sel;sel=h?+h.dataset.i:-1;blank=!h&&was<0?q:null;if(was!==sel){overlay();tools()}if(h)G={k:'mv',q,o:{...d.items[sel]}}});
+$('#view').addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const q=pt(e);P.set(e.pointerId,q);if(blank&&Math.hypot(q[0]-blank[0],q[1]-blank[1])>8)blank=null;if(!G)return;const it=doc().items[sel];
  if(G.k==='dr'){const p=G.it.p,x=+q[0].toFixed(1),y=+q[1].toFixed(1);if(Math.hypot(x-p[p.length-2],y-p[p.length-1])>1.5){p.push(x,y);G.el.setAttribute('d',pathD(p))}return}
  if(G.k==='er')return eraseAt(...q);if(!it)return;
  if(!G.m){if(G.k==='mv'&&Math.hypot(q[0]-G.q[0],q[1]-G.q[1])<4)return;mark();G.m=1}
@@ -156,20 +156,21 @@ $('#view').addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;cons
  if(k){it.s=lim(it,G.o.s*k);let r=G.o.r+(a-G.a)*180/Math.PI;const n=Math.round(r/90)*90;it.r=Math.abs(r-n)<4?n:r}
  $(`#stage [data-i="${sel}"]`).setAttribute('transform',tf(it));overlay()});
 const end=e=>{if(!P.delete(e.pointerId)||!G)return;if(G.k==='dr'){mark();doc().items.push(G.it);paint();save()}else if(G.m){paint();save()}G=null};
-for(const n of['pointerup','pointercancel'])$('#view').addEventListener(n,end);
+for(const n of['pointerup','pointercancel'])$('#view').addEventListener(n,end);$('#view').addEventListener('pointercancel',()=>blank=null);
 
 /* ---------- 바로 쓰기: 새 일기는 글부터. 엔터를 치면 옮기고 키울 수 있는 글이 돼요 ---------- */
-let ty=null; // {i: 글 순서(-1이면 아직 없음), at: 일기 id, t: 저장 타이머}
-const TX=24,TY=74;
-function tyPlace(it){const m=lines(it);it.x=TX+m.w/2;it.y=Math.min(590,TY+m.l.length*m.h/2)}
-function tyFit(){const e=$('#ty'),g=$('#stage');if(!e)return;const k=g.clientWidth/360,q=e.style;q.left=TX*k+'px';q.top=TY*k+'px';q.width=312*k+'px';q.fontSize=18*k+'px';q.height='auto';q.height=Math.min(Math.max(e.scrollHeight,60),g.clientHeight-TY*k-8)+'px'}
-function tyStart(){ty={i:-1,at:V.cur};editor();const e=$('#ty');tyFit();e.focus({preventScroll:true})}
+let ty=null,blank=null; // ty={i: 글 순서(-1이면 아직 없음), x·y: 글 시작 자리, w: 너비, t: 저장 타이머}, blank=빈 곳을 누른 자리
+function tyPlace(it){const m=lines(it);it.x=ty.x+m.w/2;it.y=Math.min(590,ty.y+m.l.length*m.h/2)}
+function tyFit(){const e=$('#ty'),g=$('#stage');if(!e||!ty)return;const k=g.clientWidth/360,q=e.style,vv=window.visualViewport,H=Math.max(90,Math.min(g.clientHeight,vv?vv.offsetTop+vv.height-g.getBoundingClientRect().top:1e9))-8;
+ q.left=ty.x*k+'px';q.width=ty.w*k+'px';q.fontSize=18*k+'px';q.height='auto';const h=Math.min(Math.max(e.scrollHeight,27*k),H-8),off=Math.max(0,ty.y*k+h-H); // 키보드에 가리면 종이를 위로 올려요
+ q.height=h+'px';q.top=ty.y*k-off+'px';$('#stage>div').style.transform=off?`translateY(${-off}px)`:''}
+function tyStart(x=24,y=74){x=Math.max(12,Math.min(240,x));ty={i:-1,x,y:Math.max(62,Math.min(560,y)),w:336-x};sel=-1;editor();const e=$('#ty');tyFit();e.focus({preventScroll:true})}
 function tyInput(){const e=$('#ty'),d=doc();if(!e||!d)return;const v=e.value;
- if(ty.i<0&&v.trim()){mark();d.items.push({t:'tx',v,f:'melody',c:'#3B2E26',z:18,wd:312,st:'',x:0,y:0,s:1,r:0});ty.i=d.items.length-1}
+ if(ty.i<0&&v.trim()){mark();d.items.push({t:'tx',v,f:'melody',c:'#3B2E26',z:18,wd:ty.w,st:'',x:0,y:0,s:1,r:0});ty.i=d.items.length-1}
  if(ty.i>=0){const it=d.items[ty.i];it.v=v;tyPlace(it);clearTimeout(ty.t);ty.t=setTimeout(save,300)}tyFit()}
-function tyEnd(){if(!ty)return;const d=doc(),i=ty.i;clearTimeout(ty.t);ty=null;if(!d)return;
- if(i>=0){const it=d.items[i];it.v=it.v.replace(/\s+$/,'');if(it.v.trim()){tyPlace(it);sel=i}else{d.items.splice(i,1);un=[]}save()}
- editor();if(sel>=0&&!pref('tip1')){pref('tip1','1');toast('끌어서 옮기고, 모서리 점으로 크기를 바꿔요')}}
+function tyEnd(){if(!ty)return;const d=doc(),i=ty.i;clearTimeout(ty.t);if(!d){ty=null;return}
+ if(i>=0){const it=d.items[i];it.v=it.v.replace(/\s+$/,'');if(it.v.trim()){tyPlace(it);sel=i}else{d.items.splice(i,1);un.pop()}save()}
+ ty=null;editor();if(sel>=0&&!pref('tip1')){pref('tip1','1');toast('끌어서 옮기고, 모서리 점으로 크기를 바꿔요')}}
 $('#view').addEventListener('input',e=>{if(e.target.id!=='ty')return;
  // 엔터(폰 키보드 포함)면 줄을 바꾸지 않고 글을 끝내요. Shift+엔터는 줄 바꿈
  if((e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')&&!ty.shift){const t=e.target,c=t.selectionStart;if(t.value[c-1]==='\n')t.value=t.value.slice(0,c-1)+t.value.slice(c);tyInput();return tyEnd()}
@@ -178,7 +179,9 @@ $('#view').addEventListener('keydown',e=>{if(e.target.id==='ty'&&ty)ty.shift=e.s
 // 위쪽 버튼을 눌러도 키보드가 닫히지 않게, 종이를 누르면 글을 끝내게
 for(const n of['pointerdown','mousedown'])$('#view').addEventListener(n,e=>{if(ty&&e.target.closest('.bar'))e.preventDefault()});
 $('#view').addEventListener('focusout',e=>{if(e.target.id==='ty')setTimeout(()=>{if(ty&&document.hasFocus()&&document.activeElement?.id!=='ty')tyEnd()},0)});
-addEventListener('resize',tyFit);
+addEventListener('resize',tyFit);window.visualViewport?.addEventListener('resize',tyFit);
+// 꾸미는 중에 빈 곳을 누르면 그 자리에 바로 쓰기 (고른 게 있으면 먼저 선택만 풀어요)
+$('#view').addEventListener('click',()=>{const b=blank;blank=null;if(b&&V.edit&&!ty&&!mode&&sel<0&&doc())tyStart(b[0],b[1]-14)});
 
 /* ---------- 창 ---------- */
 let mineDel=false,tplDel=false,Q=null,sc='장식',tx0={v:'',f:'melody',c:'#3B2E26',st:'',wd:300,z:18},txi=-1;
