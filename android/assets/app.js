@@ -9,7 +9,7 @@ const pd=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)}, today=()=>ds
 const fd=s=>{const d=pd(s);return (d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+'일월화수목금토'[d.getDay()]};
 
 /* ---------- 아이콘 ---------- */
-const IC={shelf:'M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-1 2 15-3.5 1z',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3',redo:'M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3',more:'M12 5v.01M12 12v.01M12 19v.01',x:'M6 6l12 12M18 6L6 18',
+const IC={find:'M11 4a7 7 0 100 14 7 7 0 000-14M16 16l4.5 4.5',shelf:'M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-1 2 15-3.5 1z',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3',redo:'M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3',more:'M12 5v.01M12 12v.01M12 19v.01',x:'M6 6l12 12M18 6L6 18',
 stk:'M20 12a8 8 0 10-8 8zM20 12h-4a4 4 0 00-4 4v4M9 10v.01M14 9v.01',img:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15 9v.01',txt:'M5 6h14M12 6v13M9 19h6',pen:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',tape:'M3 14l14-9 4 6-14 9zM8 11l3 6M13 8l3 5',paper:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
 minus:'M6 12h12',plus:'M6 12h12M12 6v12',rot:'M19 12a7 7 0 11-2-5M18 3v4h-4',flip:'M12 4v16M9 8l-5 8h5zM15 8l5 8h-5z',front:'M9 9h11v11H9zM4 15V4h11',backw:'M4 4h11v11H4zM9 20h11V9',copy:'M8 8h12v12H8zM4 16V4h12',del:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',edit:'M4 20l1-4L16 5l3 3L8 19z',erase:'M8 20h12M5 15L14 5l6 6-8 9H9z',mark:'M6 20h12M9 16l-1-4 7-8 4 4-6 7z',ok:'M5 12l5 5L19 7',clock:'M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 3'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
@@ -107,7 +107,7 @@ function calendar(){const y=month.getFullYear(),m=month.getMonth(),st=new Date(y
  for(let i=0;i<st;i++)c+='<span></span>';
  for(let d=1;d<=n;d++){const k=pre+'-'+p2(d),a=by[k]||[],w=(st+d-1)%7,cs=calS(k);c+=`<button class="day ${k===t?'now':''} ${w?w===6?'sat':'':'sun'}" data-a="day" data-v="${k}" aria-label="${fd(k)}${cs?', 스티커 있음':''}${a.length?`, 일기 ${a.length}장`:', 쓰기'}"><span>${d}</span>${a.length?'<u></u>':''}${cs?faceC(cs):a[0]?face1(a[0]):''}${a.length>1?`<em>+${a.length-1}</em>`:''}</button>`}
  const cnt=Object.keys(by).length,cur=pre===t.slice(0,7);
- const nv=`<div class="nv"><button class="ib" data-a="mon" data-v="-1" aria-label="지난달">${ic('back')}</button><button class="ib" data-a="mon" data-v="1" aria-label="다음 달">${ic('next')}</button>${cur?'':'<button data-a="monNow">오늘로</button>'}</div>`,ti=`<h1 aria-label="${y}년 ${m+1}월"><b>${m+1}</b><span>${['January','February','March','April','May','June','July','August','September','October','November','December'][m]}<small>${y}${cnt?` · ${cnt}일 썼어요`:''}</small></span></h1>`;
+ const nv=`<div class="nv"><button class="ib" data-a="mon" data-v="-1" aria-label="지난달">${ic('back')}</button><button class="ib" data-a="mon" data-v="1" aria-label="다음 달">${ic('next')}</button>${D.pages.length?`<button class="ib" data-a="find" aria-label="일기 검색">${ic('find')}</button>`:''}${cur?'':'<button data-a="monNow">오늘로</button>'}</div>`,ti=`<h1 aria-label="${y}년 ${m+1}월"><b>${m+1}</b><span>${['January','February','March','April','May','June','July','August','September','October','November','December'][m]}<small>${y}${cnt?` · ${cnt}일 썼어요`:''}</small></span></h1>`;
  return `<div id="sc"><div class="mt"><div style="padding-bottom:8px">${ti}${nv}</div><div class="art">${im(M[0],0,0,112)}</div></div></div>
 <div class="board"><div class="cal">${['SUN','MON','TUE','WED','THU','FRI','SAT'].map((w,i)=>`<i class="${i?i===6?'sat':'':'sun'}">${w}</i>`).join('')}${c}</div>${D.pages.length?'':`<div class="hello"><h2>날짜를 누르면 쓸 수 있어요</h2><p>일기에 붙인 스티커나 사진이 달력에 채워져요. 아래 스티커 버튼으로 달력에 바로 붙일 수도 있어요. 일기는 이 폰에만 저장돼요.</p><button class="txt" data-a="demoOn">예시로 둘러보기</button></div>`}${cur?memo():''}${mine.length?`<h2 class="sec">${m+1}월의 일기</h2><div class="strip">${mine.reverse().map(x=>`<button class="th" data-a="page" data-v="${x.id}">${svg(x)}<small>${fd(x.date).replace(/^.*월 /,'')}</small></button>`).join('')}</div>`:''}</div>`}
 
@@ -290,8 +290,20 @@ APP_INFO.backup={save:bakS,open(){if(demo)return toast('예시를 닫은 뒤에 
 /* ---------- 동작 ---------- */
 function openPage(id,edit){ty=null;V={cur:id,edit:!!edit};const d=pd(doc().date);month=new Date(d.getFullYear(),d.getMonth(),1);sel=-1;mode='';un=[];re=[];render()}
 function newPage(date){const last=sorted().at(-1),p={id:uid(),date,at:Date.now(),paper:last?.v?last.paper:'plain',bg:last?.v?last.bg:'#FFFFFF',v:2,items:[]};D.pages.push(p);put('pages',p);openPage(p.id,1);tyStart()}
-function leave(){if(ty)tyEnd();const d=doc();if(d&&!d.items.length&&!un.length){D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id)}V={cur:null,edit:false};render()}
+function leave(){if(ty)tyEnd();const d=doc();if(d&&!d.items.length&&!un.length){D.pages=D.pages.filter(p=>p!==d);rm('pages',d.id)}V={cur:null,edit:false};render();if(fromF){fromF=false;findS()}}
+/* ---------- 검색: 일기에 쓴 글에서만, 폰 안에서 찾아요 ---------- */
+let fq='',fn=30,fromF=false;
+const norm=s=>s.normalize('NFC').toLowerCase(),txt=p=>p.items.filter(i=>i.t==='tx').map(i=>i.v).join(' ').normalize('NFC').replace(/\s+/g,' ').trim(),words=()=>norm(fq).split(/\s+/).filter(Boolean);
+function hit(v,W){const l=norm(v);if(l.length!==v.length)return esc(v.slice(0,70));let a=Math.max(0,Math.min(...W.map(w=>l.indexOf(w)))-14);if(a<8)a=0;const e=Math.min(v.length,a+70),m=[];for(const w of W)for(let i=l.indexOf(w);i>=0&&i<e;i=l.indexOf(w,i+w.length))for(let j=i;j<i+w.length;j++)m[j]=1;
+ let h=a?'…':'',on=0;for(let i=a;i<e;i++){if(!!m[i]!==!!on){on=!on;h+=on?'<mark>':'</mark>'}h+=esc(v[i])}return h+(on?'</mark>':'')+(e<v.length?'…':'')}
+function findL(){const W=words(),o=$('#fr');if(!W.length){o.innerHTML='<p class="fh">일기에 쓴 글을 찾아요. 손글씨로 쓴 글은 찾을 수 없어요.</p>';return}
+ const l=[];for(const p of sorted().reverse()){const v=txt(p),n=norm(v);if(W.every(w=>n.includes(w)))l.push([p,v])}
+ o.innerHTML=l.length?`<p class="fh" role="status">일기 ${l.length}장을 찾았어요</p>`+l.slice(0,fn).map(([p,v])=>`<button class="fi" data-a="findGo" data-v="${p.id}"><i>${face1(p)}</i><span><b>${fd(p.date)}</b><small>${hit(v,W)}</small></span></button>`).join('')+(l.length>fn?'<button class="txt full" data-a="findMore">더 보기</button>':''):`<p class="fh" role="status">찾는 글이 없어요. 짧은 단어로 다시 찾아 보세요.</p>`}
+function findS(){sheet(sh('일기 검색')+`<div class="fb"><input id="fq" class="in" type="search" enterkeyhint="search" autocomplete="off" maxlength="50" aria-label="찾을 글" placeholder="예: 산책" value="${esc(fq)}"></div><div id="fr"></div>`,'find');findL()}
+$('#sheet').addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;fn=30;findL()}});
+$('#sheet').addEventListener('keydown',e=>{if(e.target.id==='fq'&&e.key==='Enter'&&!e.isComposing)e.target.blur()});
 const A={
+ find(){fq='';fn=30;findS();$('#fq').focus({preventScroll:true})},findMore(){fn+=30;findL()},findGo(v){close();fromF=true;openPage(v)},
  bakGo,resGo,close,back:leave,write(){stamp=null;A.day(today())},page(v){openPage(v)},
  go(v){v&&openPage(v)},edit(){openPage(V.cur,1)},
  done(){const d=doc();if(!d.items.length&&!un.length)return leave();openPage(V.cur)},
@@ -319,7 +331,7 @@ const A={
  tplUse(v){const t=D.tpl.find(x=>x.id===v);if(!t)return;if(tplDel){D.tpl=D.tpl.filter(x=>x!==t);rm('tpl',v);if(!D.tpl.length)tplDel=false;paperS();return toast('틀을 지웠어요',()=>{D.tpl.unshift(t);put('tpl',t);if(!$('#dim').hidden)paperS()})}mark();const d=doc();d.paper=t.paper;d.bg=t.bg;d.items.push(...t.items.map(o=>({...o})));sel=-1;close();upd();toast('틀을 넣었어요. 글과 사진을 바꿔 보세요')},tplEd(){tplDel=!tplDel;paperS()},
  lower(){const a=doc().items;if(sel<1)return toast('맨 뒤에 있어요');mark();[a[sel-1],a[sel]]=[a[sel],a[sel-1]];sel--;upd()},raise(){const a=doc().items;if(sel>=a.length-1)return toast('맨 앞에 있어요');mark();[a[sel+1],a[sel]]=[a[sel],a[sel+1]];sel++;upd()},
  dup(){const it=doc().items[sel];add({...it,x:Math.min(350,it.x+18),y:Math.min(510,it.y+18)})},delIt(){mark();doc().items.splice(sel,1);sel=-1;upd()},
- demoOn(){stamp=null;keep=D;demo=true;D=sample();V={cur:null,edit:false};month=new Date();render();$('#view').scrollTop=0},demoOff(){stamp=null;D=keep;demo=false;V={cur:null,edit:false};close();render()}};
+ demoOn(){stamp=null;keep=D;demo=true;D=sample();V={cur:null,edit:false};month=new Date();render();$('#view').scrollTop=0},demoOff(){stamp=null;fromF=false;D=keep;demo=false;V={cur:null,edit:false};close();render()}};
 let keep;
 document.addEventListener('click',e=>{if(e.target.id==='dim')return close();const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b.dataset.v)});
 window.onBackKey=()=>{if(window.AppInfo&&AppInfo.isOpen()){AppInfo.close();return true}if(!$('#dim').hidden){close();return true}if(ty){tyEnd();return true}if(V.cur){if(mode==='draw'){A.drawEnd();return true}A[V.edit?'done':'back']();return true}if(stamp){A.calEnd();return true}if(demo){A.demoOff();return true}return false};
