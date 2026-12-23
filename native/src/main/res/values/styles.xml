@@ -7,4 +7,16 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
     <color name="ic_bg">#F9DDD7</color>
+    <string name="widget_desc">오늘 기분을 바로 누르고 일기를 써요</string>
+    <style name="WidgetMood">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#3B3530</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:background">@drawable/widget_mood</item>
+    </style>
 </resources>
