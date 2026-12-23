@@ -268,6 +268,27 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',look);
 
 /* ---------- 이미지로 저장 ---------- */
 const NB=()=>window.Bridge&&Bridge.isApp?.()?Bridge:null;
+/* 홈 화면 위젯에 오늘 기분·일기 여부를 알려 줘요 (위젯은 이 값만 보여 주고 일기 내용은 읽지 않아요) */
+function widgetSync(){
+  const b=NB(); if(!b||typeof b.widgetSync!=='function'||demo)return;
+  try{
+    const t=today(), o=moodOf(t);
+    b.widgetSync(t, o?(MOOD[o.m]&&MOOD[o.m][1])||'':'', D.pages.some(p=>p.date===t));
+  }catch(e){/* 위젯이 없어도 앱은 그대로 써요 */}
+}
+/* 앱을 열 때와 덮을 때 위젯을 맞춰요 (일기를 쓰거나 지운 것도 이때 반영돼요) */
+setTimeout(widgetSync, 1200);
+document.addEventListener('visibilitychange', () => { if (document.hidden) widgetSync(); });
+/* 위젯에서 기분을 눌러 앱이 열렸을 때 */
+window.onWidgetMood=()=>{
+  const b=NB(); if(!b||typeof b.takeWidgetMood!=='function')return;
+  let m=''; try{m=b.takeWidgetMood()||''}catch(e){return}
+  if(!m)return;
+  const i=MOOD.findIndex(x=>x[1]===m); if(i<0)return;
+  if(demo)return toast('예시를 닫은 뒤에 남겨 주세요');
+  setMood(today(),i); render(); widgetSync();
+  toast('오늘 기분을 남겼어요',()=>{setMood(today(),null);render();widgetSync()});
+};
 const loadIm=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
 const svgIm=m=>loadIm('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1800" viewBox="0 0 360 600">${m}</svg>`));
 async function drawPage(d){const c=document.createElement('canvas');c.width=1080;c.height=1800;const g=c.getContext('2d');g.scale(3,3);g.drawImage(await svgIm(paper(d)),0,0,360,600);g.lineCap=g.lineJoin='round';
@@ -294,7 +315,7 @@ async function sendNative(blob){const n=NB();if(!n.fileStart())return false;cons
 const iosLike=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 async function sendWeb(blob,name){if(iosLike()&&navigator.canShare){const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return 1}catch(e){if(e.name==='AbortError')return 0}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return 1}
 async function exportPage(d){if(sending)return;sending=true;toast('이미지를 만드는 중이에요…');try{const b=await drawPage(d),name='tori-'+d.date+'.png';if(NB()){if(await sendNative(b))NB().imageSave(name);else toast('이미지를 저장하지 못했어요. 다시 해 주세요')}else if(await sendWeb(b,name))toast('이미지를 저장했어요')}catch(e){toast('이미지를 만들지 못했어요. 다시 해 주세요')}sending=false}
-window.onFileSaved=(kind,r)=>toast(r>0?(kind==='image'?'갤러리에 이미지를 저장했어요':'백업 파일을 저장했어요'):r===0?'저장을 취소했어요':'저장하지 못했어요. 저장 공간을 확인해 주세요');
+window.onFileSaved=(kind,r)=>{if(kind!=='image'&&r>0&&window.__bakMark)window.__bakMark();return toast(r>0?(kind==='image'?'갤러리에 이미지를 저장했어요':'백업 파일을 저장했어요'):r===0?'저장을 취소했어요':'저장하지 못했어요. 저장 공간을 확인해 주세요');}
 
 /* ---------- 백업: 비밀번호로 잠근 파일 (AES-GCM, PBKDF2 60만 번) ---------- */
 const MAGIC='TORIBAK1',BAK_MAX=200*1048576,te=new TextEncoder(),mb=n=>(n/1048576).toFixed(1)+'MB';let bakFile=null;
@@ -368,7 +389,7 @@ const A={
  paper(){tplDel=false;paperS()},pp(v){mark();doc().paper=v;upd();paperS()},bg(v){mark();doc().bg=v;upd();paperS()},
  small(){xf(it=>it.s=lim(it,it.s/1.15))},large(){xf(it=>it.s=lim(it,it.s*1.15))},rot(){xf(it=>it.r=(it.r+15)%360)},flip(){xf(it=>it.fx=!it.fx)},shape(){const it=doc().items[sel];sheet(sh('사진 모양')+`<div class="menu">${it.cut?'':[[1,'폴라로이드'],[0,'네모'],[2,'둥근 네모'],[3,'동그라미']].map(([v,n])=>`<button data-a="shapeOk" data-v="${v}">${ic((+it.f||0)===v?'ok':'img')}${n}</button>`).join('')+`<b class="lb">프레임</b><div class="stk fr">${CAT['사진 프레임'].map((k,i)=>`<button data-a="shapeOk" data-v="${i+4}" aria-label="사진 프레임 ${i+1}" aria-pressed="${it.f===i+4}">${face(k)}</button>`).join('')}</div>`}<button data-a="cutS">${ic('stk')}배경 지우고 스티커로</button></div>`,'',1)},shapeOk(v){close();xf(it=>it.f=+v)},cutS,cutK(v){Q.k=v;cutDo()},cutL(v){Q.lv=+v;cutDo()},cutB(){Q.b=!Q.b;cutDo()},cutOk,
  tapeNew(){$('#tfile').click()},tpZ(v){T.z=+v;tapeDraw()},tapeOk,flat(){xf(it=>it.r=0)},tpMine(v){const m=D.mine.find(x=>x.id===v);if(!m)return;if(tpDel){D.mine=D.mine.filter(x=>x!==m);rm('mine',v);tapeS();return toast('테이프를 지웠어요',()=>{D.mine.unshift(m);put('mine',m);if($('.tps'))tapeS()})}putTape(m)},tpEd(){tpDel=!tpDel;tapeS()},
- moodSet(v){setMood(today(),+v);render();toast('오늘 기분을 남겼어요',()=>{setMood(today(),null);render()})},moodNo(){pref('moodx',today());render()},moodPick(){stamp={m:1};render();$('#view').scrollTop=0},moodSel(v){stamp={m:+v};stampBar()},
+ moodSet(v){setMood(today(),+v);render();widgetSync();toast('오늘 기분을 남겼어요',()=>{setMood(today(),null);render();widgetSync()})},moodNo(){pref('moodx',today());render()},moodPick(){stamp={m:1};render();$('#view').scrollTop=0},moodSel(v){stamp={m:+v};stampBar()},
  mineAdd(v){const m=D.mine.find(x=>x.id===v);if(!m)return;if(mineDel){D.mine=D.mine.filter(x=>x!==m);rm('mine',v);stickers();return toast('스티커를 지웠어요',()=>{D.mine.unshift(m);put('mine',m)})}if(pick){stamp={src:m.src};close();return stampBar()}add({t:'im',src:m.src,w:m.w,h:m.h,f:0,cut:1})},mineEd(){mineDel=!mineDel;stickers()},
  tplSave(){const d=doc();if(!d.items.length)return toast('먼저 꾸민 다음 틀로 저장해 주세요');const t={id:uid(),at:Date.now(),paper:d.paper,bg:d.bg,items:d.items.map(o=>({...o}))};D.tpl.unshift(t);put('tpl',t);if(V.edit)paperS();else close();toast('내 틀에 저장했어요')},
  tplUse(v){const t=D.tpl.find(x=>x.id===v);if(!t)return;if(tplDel){D.tpl=D.tpl.filter(x=>x!==t);rm('tpl',v);if(!D.tpl.length)tplDel=false;paperS();return toast('틀을 지웠어요',()=>{D.tpl.unshift(t);put('tpl',t);if(!$('#dim').hidden)paperS()})}mark();const d=doc();d.paper=t.paper;d.bg=t.bg;d.items.push(...t.items.map(o=>({...o})));sel=-1;close();upd();toast('틀을 넣었어요. 글과 사진을 바꿔 보세요')},tplEd(){tplDel=!tplDel;paperS()},

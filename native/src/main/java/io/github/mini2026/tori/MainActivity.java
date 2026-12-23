@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "Bridge");
         web.loadUrl("https://" + HOST + "/index.html");
+        takeMoodFromIntent(getIntent());
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("saveKind", saveKind); }
@@ -81,6 +82,26 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         web.evaluateJavascript("(window.onBackKey&&window.onBackKey())?1:0", v -> { if (!"1".equals(v)) finish(); });
+    }
+
+    private String pendingMood = null;
+
+    /** 위젯에서 기분을 눌렀을 때 들어온 값을 받아 둔다. */
+    private void takeMoodFromIntent(Intent i) {
+        if (i == null) return;
+        String m = i.getStringExtra(ToriWidget.EXTRA_MOOD);
+        if (m != null && m.length() > 0 && m.length() <= 8) {
+            pendingMood = m;
+            i.removeExtra(ToriWidget.EXTRA_MOOD);
+            js("window.onWidgetMood&&window.onWidgetMood()");
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        takeMoodFromIntent(i);
     }
 
     void js(final String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
@@ -266,6 +287,16 @@ public class MainActivity extends Activity {
     // ---------- 웹 화면에서 부르는 기능 ----------
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
+        /** 웹이 오늘 기분·일기 상태를 알려 주면 홈 화면 위젯에 그대로 보여 준다. */
+        @JavascriptInterface public void widgetSync(String day, String mood, boolean wrote) {
+            if (day != null && day.length() > 12) day = day.substring(0, 12);
+            if (mood != null && mood.length() > 8) mood = mood.substring(0, 8);
+            ToriWidget.push(MainActivity.this, day, mood, wrote);
+        }
+        /** 위젯에서 기분을 눌러 앱이 열렸으면 그 기분을 한 번만 돌려준다. */
+        @JavascriptInterface public String takeWidgetMood() {
+            String m = pendingMood; pendingMood = null; return m == null ? "" : m;
+        }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
