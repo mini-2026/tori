@@ -236,7 +236,7 @@
   setTimeout(function () { try { bakShow(); } catch (e) { /* 무시 */ } }, 2500);
   window.__bakMark = bakMark;
   function open() {
-    close();
+    close(); bakClose(); // 정보 창을 열면 백업 알림 줄을 먼저 닫는다 (겹쳐 보임, 12/23)
     layer = mk('div', 'dim');
     sheetBox = mk('div', 'sheet ai-sheet'); sheetBox.setAttribute('role', 'dialog');
     layer.append(sheetBox);
