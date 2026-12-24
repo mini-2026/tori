@@ -85,6 +85,11 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 .ai-sheet .ai-t{display:block;margin:0 0 8px!important;padding:0!important;border:0!important;font:800 15px/1.4 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif!important;color:var(--ai-ink)!important;text-transform:none}
 .ai-sheet .ai-st{margin:0 0 10px!important;font-weight:700!important;font-size:15px!important;color:var(--ai-ink)!important}
 .ai-sheet .ai-card p,.ai-sheet .ai-card li,.ai-sheet .ai-card summary{color:var(--ai-ink2)!important;font-size:14px!important}
+/* 지난 업데이트 접기 — 누르는 곳 48px, 화살표 표시 (모든 앱·게임 같게) */
+.ai-sheet details>summary{list-style:none;display:flex;align-items:center;min-height:48px}
+.ai-sheet details>summary::-webkit-details-marker{display:none}
+.ai-sheet details>summary::after{content:"\25BE";margin-left:6px}
+.ai-sheet details[open]>summary::after{content:"\25B4"}
 .ai-sheet .ai-card .ai-st{color:var(--ai-ink)!important;font-size:15px!important}
 .ai-sheet .ai-row,.ai-sheet .ai-card .two,.ai-sheet .ai-card .row{display:flex!important;flex-wrap:wrap;gap:8px!important;grid-template-columns:none!important}
 .ai-sheet .ai-row>p,.ai-sheet .ai-row>.upbar{flex-basis:100%}
@@ -109,7 +114,7 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 @keyframes ai-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ai-sheet .ai-chk.spin svg{animation:none}}
 :root[data-theme=dark] .ai-sheet{--ai-bg:#1B1F27;--ai-card:#242A35;--ai-ink:#EDEFF3;--ai-ink2:#A9B1BE;--ai-line:#343B48;--ai-btn:#323947}
-.ai-sheet .shx{width:48px;height:48px}.ai-sheet details>summary{min-height:44px;padding:10px 2px;cursor:pointer}
+.ai-sheet .shx{width:48px;height:48px}.ai-sheet details>summary{min-height:48px;padding:10px 2px;cursor:pointer}
 #app.writing #ver,#app.writing #fab{display:none!important}
 /* 달력 스티커 */
 #calb{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:3;background:var(--card);box-shadow:0 0 0 1px var(--line),0 6px 18px rgba(0,0,0,.14)}
