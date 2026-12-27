@@ -35,16 +35,16 @@ with sync_playwright() as p:
             a('undo'); a('undo')
         ck(T+'말풍선 20개에 글',items()==0)
         tab('글자'); ck(T+'글자 22개·안 잘림',g.locator('[data-a=glAdd]').count()==22); g.screenshot(path=f'/tmp/k{w}g.png'); a('glAdd','0'); ck(T+'글자 넣고 고치기',g.locator('[data-a=txEdit]').count()==1)
-        tab('이모지'); g.screenshot(path=f'/tmp/k{w}e.png'); a('stkAdd','~😊'); ck(T+'이모지',items()==2)
+        tab('음식'); g.screenshot(path=f'/tmp/k{w}e.png'); ck(T+'이모지 칸 없음',g.locator('[data-v="이모지"],[data-v^="~"]').count()==0); a('stkAdd','@e00'); ck(T+'음식 스티커',items()==2)
         tab('사진 프레임'); g.screenshot(path=f'/tmp/k{w}f.png')
         with g.expect_file_chooser() as fc: a('frAdd','4')
-        fc.value.set_files('/tmp/ph.jpg'); g.wait_for_timeout(300); ck(T+'프레임에 사진',items()==3 and g.locator('#stage image').count()==2)
+        fc.value.set_files('/tmp/ph.jpg'); g.wait_for_timeout(300); ck(T+'프레임에 사진',items()==3 and g.locator('#stage image').count()==3)
         g.locator('[data-a=close]').click() if g.locator('#dim').is_visible() else None
         for i in range(4,10):
             a('shape'); 
             if i==4: g.screenshot(path=f'/tmp/k{w}s.png')
             a('shapeOk',str(i)); g.locator('#stage').screenshot(path=f'/tmp/f{i}.png')
-        a('shape'); a('shapeOk','0'); ck(T+'네모로 되돌림',g.locator('#stage image').count()==1); a('shape'); a('shapeOk','8')
+        a('shape'); a('shapeOk','0'); ck(T+'네모로 되돌림',g.locator('#stage image').count()==2); a('shape'); a('shapeOk','8')
         blank(); a('photo') if False else None
         g.set_input_files('#file','/tmp/ph.jpg'); g.wait_for_timeout(300); ck(T+'다음 사진은 폴라로이드',g.locator('#stage [data-i="3"] rect').count()==1)
         a('undo'); tab('말풍선'); a('stkAdd','@t02'); a('bubTx'); g.fill('#tv','안녕'); a('txOk'); blank(); a('done'); n=items(); g.reload(); g.wait_for_timeout(400); a('page'); ck(T+'다시 열어도 그대로',items()==n==5)
@@ -53,9 +53,9 @@ with sync_playwright() as p:
             with g.expect_download(timeout=20000) as d: a('saveImg')
             d.value.save_as('/tmp/exp.png'); g.wait_for_timeout(200); g.locator('#stage').screenshot(path='/tmp/scr.png')
         a('back')
-        # 달력: 이모지는 붙고, 글자·프레임 탭은 없음
-        a('calPick'); ck(T+'달력 탭',g.locator('[data-v="글자"],[data-v="사진 프레임"],[data-v="수달"]').count()==0 and g.locator('[data-v="이모지"]').count()==1); a('stkCat','이모지'); a('stkAdd','~🎂'); g.locator('.day').nth(2).click(); ck(T+'달력 이모지',g.locator('.day text').count()>=1); a('calEnd')
+        # 달력: 스티커는 붙고, 글자·프레임·이모지 탭은 없음
+        a('calPick'); ck(T+'달력 탭',g.locator('[data-v="글자"],[data-v="사진 프레임"],[data-v="수달"],[data-v="이모지"]').count()==0); a('stkCat','음식'); n0=g.locator('.day image').count(); a('stkAdd','@e01'); g.locator('.day').nth(2).click(); ck(T+'달력 스티커',g.locator('.day image').count()>n0); a('calEnd')
         # 예전 일기의 수달은 그대로
-        g.evaluate(PUT,[{'t':'st','k':'@o01','x':180,'y':250,'s':1.5,'r':0},{'t':'st','k':'~<b>','x':80,'y':250,'s':1.5,'r':0}]); g.reload(); g.wait_for_timeout(400); a('page','abcdef1'); ck(T+'예전 수달 그대로·이상한 이모지 무시',g.locator('#stage image').count()==1 and g.locator('#stage b').count()==0)
+        g.evaluate(PUT,[{'t':'st','k':'@o01','x':180,'y':250,'s':1.5,'r':0},{'t':'st','k':'~<b>','x':80,'y':250,'s':1.5,'r':0},{'t':'st','k':'~😊','x':80,'y':350,'s':1,'r':0}]); g.evaluate("localStorage.setItem(Object.keys(localStorage).find(k=>/recent$/.test(k)),JSON.stringify(['~😊','@e00']))"); g.reload(); g.wait_for_timeout(400); a('page','abcdef1'); ck(T+'예전 이모지 그대로',g.locator('#stage text',has_text='😊').count()==1); ck(T+'예전 수달 그대로·이상한 이모지 무시',g.locator('#stage image').count()==1 and g.locator('#stage b').count()==0); a('edit'); blank(); a('stk'); ck(T+'최근에 이모지 없음',g.locator('[data-a=stkAdd]').count()==1)
     br.close()
 print('오류',errs[:5]); print('실패',bad); sys.exit(bool(errs or bad))
