@@ -206,7 +206,7 @@
   function bakClose() { if (bakHost) { try { bakHost.remove(); } catch (e) { /* 무시 */ } bakHost = null; } }
   function bakShow() {
     if (bakHost || !I.backup || !document.body) return;
-    if (layer) { setTimeout(bakShow, 4000); return; } // 정보 창이 열려 있으면 닫은 뒤에 보여 준다 (겹쳐 보임, 12/27)
+    if (layer || (I.backup.busy && I.backup.busy())) { setTimeout(bakShow, 4000); return; } // 정보 창이 열려 있으면 닫은 뒤에 보여 준다 (겹쳐 보임, 12/27)
     var d = bakDays();
     if (d >= 0 && d < BAK_OLD) return;
     if (Date.now() - bakNum(BAK_ID + ':snz') < BAK_HUSH * 864e5) return;
@@ -236,6 +236,8 @@
   }
   setTimeout(function () { try { bakShow(); } catch (e) { /* 무시 */ } }, 2500);
   window.__bakMark = bakMark;
+  window.__bakHide = function (on) { if (bakHost) bakHost.style.display = on ? 'none' : ''; }; // 쓰는 화면의 위쪽 버튼을 가리지 않게
+  window.__bakEnd = function () { return bakHost && bakHost.style.display !== 'none' ? bakHost.getBoundingClientRect().bottom : 0; }; // 알림 줄 아래 끝 (안내가 겹치지 않게)
   function open() {
     close(); bakClose(); // 정보 창을 열면 백업 알림 줄을 먼저 닫는다 (겹쳐 보임, 12/23)
     layer = mk('div', 'dim');
