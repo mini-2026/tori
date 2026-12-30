@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
         out = null; tmpFile().delete();
     }
     boolean copyTo(Uri dest) {
-        try (InputStream in = new FileInputStream(tmpFile()); OutputStream o = getContentResolver().openOutputStream(dest, "w")) {
+        try (InputStream in = new FileInputStream(tmpFile()); OutputStream o = getContentResolver().openOutputStream(dest, "wt")) {
             if (o == null) return false;
             byte[] buf = new byte[1 << 16]; int n;
             while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
