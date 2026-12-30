@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
     }
     /** 안드로이드 10부터는 권한 없이 갤러리(사진 > 토리)에, 그 아래는 저장할 곳을 고르게 해요 */
     void imageSave(String name) {
-        String n = name != null && name.matches("tori-[0-9-]{10}\\.png") ? name : "tori.png";
+        String n = name != null && name.matches("tori-[0-9-]{7,10}\\.png") ? name : "tori.png";
         if (Build.VERSION.SDK_INT < 29) { askSave("image", "image/png", n); return; }
         if (!fileClose()) { saved("image", -1); return; }
         io.execute(() -> {
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void fileAbort() { MainActivity.this.fileAbort(); }
         @JavascriptInterface public void imageSave(String name) { runOnUiThread(() -> MainActivity.this.imageSave(name)); }
         @JavascriptInterface public void backupSave(String name) {
-            String n = name != null && name.matches("tori-[0-9-]{10}\\.tori") ? name : "tori-backup.tori";
+            String n = name != null && name.matches("tori-[0-9-]{4,10}\\.tori") ? name : "tori-backup.tori";
             runOnUiThread(() -> askSave("backup", "application/octet-stream", n));
         }
         @JavascriptInterface public void bar(String color, boolean light) { runOnUiThread(() -> MainActivity.this.bar(color, light)); }

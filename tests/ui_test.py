@@ -23,6 +23,7 @@ with sync_playwright() as p:
         def a(n,v=None):
             if n!='tyOk' and g.locator('[data-a=tyOk]').count(): g.locator('[data-a=tyOk]').click()
             g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v is not None else '')).first.click(timeout=5000)
+            if n=='stkAdd' and g.locator('#app.writing').count() and g.locator('#sheet [data-a=close]').count(): g.locator('#sheet [data-a=close]').click()
         def au(n):
             r=g.evaluate(AUD);
             if r: bad.append(f'{w} {n}: {r}')
@@ -33,7 +34,7 @@ with sync_playwright() as p:
         r=g.locator('#stage svg').bounding_box(); k=r['width']/360
         def P(x,y): return r['x']+x*k,r['y']+y*k
         t0=g.locator('[data-i="0"]').get_attribute('transform')
-        g.mouse.move(*P(180,230)); g.mouse.down(); g.mouse.move(*P(100,150),steps=4); g.mouse.up(); t1=g.locator('[data-i="0"]').get_attribute('transform'); ck('이동 '+t1,'translate(100.0 150.0)' in t1)
+        g.mouse.move(*P(180,150)); g.mouse.down(); g.mouse.move(*P(100,250),steps=4); g.mouse.up(); t1=g.locator('[data-i="0"]').get_attribute('transform'); ck('이동 '+t1,'translate(100.0 250.0)' in t1)
         hb=g.locator('#ov circle').nth(1).bounding_box(); g.mouse.move(hb['x']+8,hb['y']+8); g.mouse.down(); g.mouse.move(hb['x']+60,hb['y']+40,steps=4); g.mouse.up()
         ck('크기',g.locator('[data-i="0"]').get_attribute('transform')!=t1)
         a('undo'); ck('되돌리기',g.locator('[data-i="0"]').get_attribute('transform')==t1); a('redo')

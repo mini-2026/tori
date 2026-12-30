@@ -1,5 +1,6 @@
 @font-face{font-family:Tori;src:url(fonts/ui.woff) format("woff");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Cormorant Garamond";src:url(fonts/num.woff) format("woff");font-weight:300 700;font-display:swap}
+@font-face{font-family:ToriNum;src:url(fonts/num.woff) format("woff");font-weight:300 700;font-display:swap;font-feature-settings:"lnum"}
 @font-face{font-family:"Hi Melody";src:url(fonts/melody.woff) format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:Gaegu;src:url(fonts/gaegu.woff) format("woff");font-weight:700;font-display:swap}
 @font-face{font-family:"Nanum Pen Script";src:url(fonts/pen.woff) format("woff");font-weight:400;font-display:swap}
@@ -55,7 +56,7 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 .read{background:var(--card);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 0 calc(14px + env(safe-area-inset-bottom));flex:none}
 #dim{position:fixed;inset:0;background:rgba(50,35,25,.45);z-index:9;display:grid;align-items:end;justify-items:center}#dim[hidden]{display:none}#dim.clear{background:none}
 #sheet{width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border-radius:24px 24px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out;box-shadow:0 -4px 24px rgba(50,35,25,.18)}@keyframes up{from{transform:translateY(40px);opacity:0}}
-.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.sh h2{font-size:1.25rem}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.sh h2{font-size:1.25rem;word-break:keep-all}
 .stk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 4px;height:min(40dvh,330px);overflow-y:auto;align-content:start}.stk button{aspect-ratio:1;padding:4px;border-radius:12px}.stk button:active{background:var(--soft)}.stk svg{width:100%;height:100%}
 .stk.gl{grid-template-columns:repeat(3,minmax(0,1fr))}.stk.gl button{aspect-ratio:auto;height:60px;padding:6px 4px}.stk.fr{grid-template-columns:repeat(3,minmax(0,1fr));height:auto}.stk.fr [aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink)}
 .tabs{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}.tabs button{flex:none;width:52px;height:52px;padding:6px;border-radius:12px;display:grid;place-items:center}.tabs button svg:not(.ic){width:100%;height:100%}.tabs [aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--sub)}
@@ -63,7 +64,24 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 .in{width:100%;min-height:50px;border:2px solid var(--line);border-radius:14px;background:var(--soft);padding:10px 14px;font-size:max(16px,1rem)}textarea.in{min-height:110px;resize:none;display:block}
 .lb{display:block;font-weight:700;margin:12px 0 4px}.menu button{display:flex;width:100%;min-height:52px;align-items:center;gap:12px;text-align:left;padding:0 6px}.full{width:100%;margin-top:14px}
 #toast{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));pointer-events:none;transform:translateX(-50%);background:#3B2E26;color:#fff;border-radius:24px;padding:4px 8px 4px 18px;display:flex;align-items:center;gap:8px;z-index:12;min-height:48px;width:max-content;max-width:92vw}#toast[hidden]{display:none}#toast button{pointer-events:auto;min-height:44px;padding:0 12px;font-weight:700;color:#FFD36B;white-space:nowrap}
-#demo{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--card);padding:0 8px 0 16px;flex:none}#demo[hidden]{display:none}#demo button{min-height:44px;padding:0 12px;font-weight:700}
+#demo{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--card);padding:0 8px 0 16px;flex:none}#demo[hidden]{display:none}#demo span{word-break:keep-all}#demo button{white-space:nowrap;flex:none;min-height:44px;padding:0 12px;font-weight:700}
+
+/* 연·월 고르기, 1년 기분, 지운 일기 */
+.mt h1 button{display:flex;align-items:flex-end;gap:inherit;text-align:left;letter-spacing:inherit}.mt h1 small u{display:inline-block;margin:0 0 2px 7px;border:5px solid transparent;border-top-color:currentColor;border-bottom:0}
+.yh{display:flex;align-items:center}.yh h2{min-width:5em;text-align:center;font-variant-numeric:tabular-nums}
+.ym{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ym button{display:grid;place-content:center;min-height:60px;border-radius:14px;background:var(--soft);font-weight:600;line-height:1.3}.ym small{display:block;font-weight:500;font-size:.8rem;color:var(--sub)}.ym [aria-pressed=true]{background:var(--ink);color:var(--card)}.ym [aria-pressed=true] small{color:inherit}
+.yl{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 4px 12px;font-size:.88rem}.yl span{display:flex;align-items:center;gap:5px;white-space:nowrap}.yl i{width:12px;height:12px;border-radius:4px}.yl svg{width:26px;height:26px}.yl b{font-weight:600;color:var(--sub)}
+.yg button{display:grid;grid-template-columns:2.6em minmax(0,1fr);align-items:center;width:100%;min-height:36px;text-align:left;font-size:.85rem;font-variant-numeric:tabular-nums}.yg span{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px}.yg i{height:20px;border-radius:3px;background:var(--line)}.yg .no{visibility:hidden}
+.ft{display:flex;flex-wrap:wrap;justify-content:center;margin-top:12px}.pm svg:not(.ic){width:38px;height:38px}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.two2 .red{background:var(--soft);color:var(--hot)}.two2 .yes{background:#FFE58A;color:#4A3300}
+/* 앱 잠금 */
+#lock{position:fixed;inset:0;z-index:2147483600;background:var(--desk);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));text-align:center}#lock[hidden]{display:none}
+#lock .lt{align-self:stretch;min-height:48px;display:flex;justify-content:flex-end}#lock>svg{width:84px;height:84px;flex:none}#lock h2{font-size:1.3rem;margin-top:8px}#lock p{color:var(--sub);min-height:3em;max-width:20em;margin-top:6px;word-break:keep-all}
+.ld{display:flex;gap:18px;margin:6px 0 16px}.ld i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--sub)}.ld .on{background:var(--ink);box-shadow:none}
+.lp{display:grid;grid-template-columns:repeat(3,72px);gap:8px 18px}.lp button{height:60px;border-radius:30px;background:var(--card);font-size:1.5rem;font-weight:600;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}.lp button:active{background:var(--line)}
+@media (max-height:640px){#lock>svg{display:none}.lp button{height:54px}}
+/* 가로 화면에서 읽을 때는 종이를 크게 보고 아래로 내려요 */
+@media (orientation:landscape) and (max-height:480px){#stage:not(.ed):not(.ty){overflow-y:auto}#stage:not(.ed):not(.ty)>div{width:min(100cqw,480px)}#lock{justify-content:flex-start}}
 
 /* 정보 창·버전 표시: 모든 앱 공통 */
 .dim{position:fixed;inset:0;background:rgba(30,20,10,.45);z-index:35;display:flex;align-items:flex-end;justify-content:center}

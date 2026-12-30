@@ -112,6 +112,8 @@
       bk.append(b1, b2); c2.append(bk);
       }
     }
+    // 앱 전용 칸: 백업 아래. 앱이 APP_INFO.extra = fn(닫기) -> [요소…] 를 줌
+    if (typeof I.extra === 'function') { var cx = mk('div', 'ai-card'); sheetBox.append(cx); I.extra(function () { close(); }).forEach(function (n) { cx.append(n); }); }
     // 화면: 화면 색·글자 크기 (모든 앱 같은 카드, 백업 아래, 12/21). 앱이 window.APP_VIEW = { get, set, sizes } 를 줌
     var V = I.view || window.APP_VIEW || null;
     if (V) {

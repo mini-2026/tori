@@ -23,6 +23,7 @@ with sync_playwright() as p:
     def a(g,n,v=None):
         if n not in('tyOk','tyNl','back') and g.locator('[data-a=tyOk]').count(): g.locator('[data-a=tyOk]').click()
         g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v else '')+':visible').first.click(timeout=4000)
+        if n=='stkAdd' and g.locator('#app.writing').count() and g.locator('#sheet [data-a=close]').count(): g.locator('#sheet [data-a=close]').click()
     def wt(g,sel,t):
         for _ in range(200):
             if g.locator(sel).count() and t in (g.locator(sel).first.text_content() or ''): return True

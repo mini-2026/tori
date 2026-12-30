@@ -16,7 +16,9 @@ with sync_playwright() as p:
     for w in (360,320):
         T=f'{w} '; g=br.new_context(viewport={'width':w,'height':760},accept_downloads=True).new_page(); g.route('https://api.github.com/**',lambda r:r.fulfill(json={'tag_name':'v0.9.0'}))
         g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
-        a=lambda n,v=None:g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v is not None else '')).first.click(timeout=5000)
+        def a(n,v=None):
+            g.locator(f'[data-a="{n}"]'+(f'[data-v="{v}"]' if v is not None else '')).first.click(timeout=5000)
+            if n=='stkAdd' and g.locator('#app.writing').count() and g.locator('#sheet [data-a=close]').count(): g.locator('#sheet [data-a=close]').click()
         def blank():
             for _ in range(3):
                 if g.locator('#ty').count(): g.keyboard.press('Enter')

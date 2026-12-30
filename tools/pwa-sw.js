@@ -4,7 +4,9 @@
 const BASE = new URL('./', self.location.href).pathname;
 const CACHE = 'pwa' + BASE;
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])).catch(() => {}).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([new Request('./', { cache: 'reload' })])
+    // 처음 한 번만 열어도 인터넷 없이 열리게 화면 파일까지 받아 둬요
+    .then(() => c.match('./')).then(r => r.text()).then(t => c.addAll([...new Set([...t.matchAll(/(?:src|href)="([^":?#]+\.(?:js|css))"/g)].map(m => m[1]))].map(u => new Request(u, { cache: 'reload' }))))).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {
@@ -13,7 +15,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE) || url.pathname.endsWith('pwa-sw.js')) return;
   const saved = () => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./') : undefined));
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); return res; }
     // 사이트가 닫히거나 오류(404·500 등)면 저장해 둔 화면으로 열어요 (휴대폰 데이터를 계속 볼 수 있게)
     return saved().then(r => r || res);
