@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
         if (l.endsWith(".woff")) return "font/woff";
         if (l.endsWith(".png")) return "image/png";
         if (l.endsWith(".webp")) return "image/webp";
+        if (l.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
 
