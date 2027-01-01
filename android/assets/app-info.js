@@ -205,7 +205,9 @@
     return n > 1500;
   }
   var bakHost = null;
-  function bakClose() { if (bakHost) { try { bakHost.remove(); } catch (e) { /* 무시 */ } bakHost = null; } }
+  function bakClose() { if (bakHost) { try { bakHost.remove(); } catch (e) { /* 무시 */ } bakHost = null; bakRoom(0); } }
+  // 알림이 위쪽 버튼을 가리지 않게 그 높이만큼 화면을 아래로 내린다
+  function bakRoom(h) { document.documentElement.style.setProperty('--bak', h + 'px'); document.documentElement.classList.toggle('bak', !!h); window.dispatchEvent(new Event('resize')); }
   function bakShow() {
     if (bakHost || !I.backup || !document.body) return;
     if (layer || (I.backup.busy && I.backup.busy())) { setTimeout(bakShow, 4000); return; } // 정보 창이 열려 있으면 닫은 뒤에 보여 준다 (겹쳐 보임, 12/27)
@@ -230,6 +232,7 @@
       '<small>폰을 바꾸거나 앱을 지우면 기록이 사라져요</small></span>' +
       '<button class="go" type="button" data-b="now">백업</button>' +
       '<button class="x" type="button" data-b="later" aria-label="나중에 하기">\u00d7</button></div>';
+    bakRoom(Math.round(sr.querySelector('.b').getBoundingClientRect().height) + 8);
     sr.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-b]') : null; if (!t) return;
       if (t.getAttribute('data-b') === 'later') { bakStamp(BAK_ID + ':snz'); bakClose(); return; }

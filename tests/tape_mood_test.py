@@ -30,7 +30,7 @@ with sync_playwright() as p:
         ck(T+'지난 날만·다시 누르면 지움','슬퍼요' in day(20).get_attribute('aria-label') and '기분' not in day(21).get_attribute('aria-label') and '기분' not in day(25).get_attribute('aria-label')); g.screenshot(path=f'/tmp/t{w}{size}2.png'); g.click('[data-a=calEnd]')
         g.reload(); g.wait_for_timeout(400); ck(T+'다시 열어도 남음',g.locator('.day[aria-label*="기분"]').count()==2)
         if size: g.evaluate("document.documentElement.dataset.size='l'")
-        g.click('#fab'); g.fill('#ty','테이프 일기'); g.click('[data-a=tyOk]'); tp(); ck(T+'테이프 창',g.locator('.tps [data-a=stkAdd]').count()==19 and g.evaluate(FIT)); g.screenshot(path=f'/tmp/t{w}{size}3.png')
+        g.click('#fab'); g.fill('#ty','테이프 일기'); g.click('[data-a=tyOk]'); tp(); ck(T+'테이프 창',g.locator('.tps [data-a=stkAdd]').count()==25 and g.evaluate(FIT)); g.screenshot(path=f'/tmp/t{w}{size}3.png')
         for f in('/tmp/pt.jpg','/tmp/pt2.jpg'):
             g.set_input_files('#tfile',f); g.wait_for_selector('#tcv'); g.wait_for_timeout(200)
             if f=='/tmp/pt.jpg': g.screenshot(path=f'/tmp/t{w}{size}4.png')
