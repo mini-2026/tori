@@ -39,7 +39,7 @@ with sync_playwright() as p:
         ck('크기',g.locator('[data-i="0"]').get_attribute('transform')!=t1)
         a('undo'); ck('되돌리기',g.locator('[data-i="0"]').get_attribute('transform')==t1); a('redo')
         g.mouse.click(*P(340,460)); a('text'); g.fill('#tv','오늘은 정말 즐거운 하루였어요 그래서 길게 길게 써 보는 일기 <script>\n둘째 줄 😀'); au('text'); a('txOk'); a('small'); wb=g.locator('#ov [data-w]').bounding_box(); x0=g.locator('[data-i="1"] tspan').count(); g.mouse.move(wb['x']+wb['width']*.6,wb['y']+wb['height']/2); g.mouse.down(); g.mouse.move(wb['x']-90*k,wb['y']+10,steps=4); g.mouse.up(); ck('글 칸 너비',g.locator('[data-i="1"] tspan').count()>x0); a('txEdit'); a('txS','label'); a('txOk')
-        g.mouse.click(*P(340,20)); a('tape'); g.wait_for_timeout(250); au('tape'); a('tpAdd','8'); g.mouse.click(*P(340,20))
+        g.mouse.click(*P(340,20)); a('tape'); g.wait_for_timeout(250); au('tape'); a('stkAdd','@v00'); g.mouse.click(*P(340,20))
         a('paper'); au('paper'); a('pp','draw'); a('close')
         a('draw'); g.mouse.move(*P(60,400)); g.mouse.down(); g.mouse.move(*P(200,440),steps=6); g.mouse.up(); ck('손글씨',g.locator('[data-d]').count()==1); au('draw')
         a('penK','erase'); g.mouse.click(*P(130,420)); ck('지우개',g.locator('[data-d]').count()==0); a('undo'); a('drawEnd')

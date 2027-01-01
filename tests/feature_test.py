@@ -1,5 +1,11 @@
 """이미지 저장·백업(비밀번호·망가진 파일·나쁜 값)·폰 앱 연결·뒤로 가기 테스트"""
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Browser
+import datetime as _dt
+# 시험 일기가 2026년 12월 것이라 시계를 그때로 맞춘다 (해가 바뀌면 실패했음)
+_nc=Browser.new_context
+def _ctx(self,**k):
+    c=_nc(self,**k); c.clock.install(time=_dt.datetime(2026,12,28,12,0)); return c
+Browser.new_context=_ctx
 import os, json, http.server, threading, functools, subprocess, sys, base64
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../android/assets')
 class H(http.server.SimpleHTTPRequestHandler):
@@ -32,7 +38,7 @@ with sync_playwright() as p:
     toast=lambda g,t:wt(g,'#toast',t)
     subprocess.run(['convert','-size','400x300','gradient:orange-blue','/tmp/ph.jpg'])
     g=page(); a(g,'write'); a(g,'stk'); a(g,'stkAdd','@d05'); a(g,'text') if g.locator('[data-a=text]').count() else (g.mouse.click(370,600),a(g,'text'))
-    g.fill('#tv','오늘의 일기 <b>&'); a(g,'txS','label'); a(g,'txOk'); g.mouse.click(380,560); a(g,'tape'); a(g,'tpAdd','9'); g.mouse.click(380,560)
+    g.fill('#tv','오늘의 일기 <b>&'); a(g,'txS','label'); a(g,'txOk'); g.mouse.click(380,560); a(g,'tape'); a(g,'stkAdd','@v05'); g.mouse.click(380,560)
     a(g,'stk'); a(g,'stkCat','메모지'); a(g,'stkAdd','메모.0'); g.mouse.click(380,560); g.set_input_files('#file','/tmp/ph.jpg'); g.wait_for_timeout(500); a(g,'done')
     g.screenshot(path='/tmp/x_page.png'); a(g,'pageMenu')
     with g.expect_download(timeout=30000) as d: a(g,'saveImg')
